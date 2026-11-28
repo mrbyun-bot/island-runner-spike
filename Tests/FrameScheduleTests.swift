@@ -76,25 +76,25 @@ final class FrameScheduleTests: XCTestCase {
     // MARK: ArtSet (그림 파일 이름)
 
     func testCharacterArtsReturnAllNamesForBothSizes() {
-        for (art, prefix) in ArtSet.characterPrefix {
+        for character in CharacterCatalog.all {
+            let id = character.id
             for large in [false, true] {
                 let suffix = large ? "_L" : ""
                 for tier in 0..<FrameSchedule.tiers.count {
-                    let set = ArtSet.forTier(tier, art: art, large: large)
-                    XCTAssertNil(set.base, "\(art) 는 통그림이라 바탕이 없다")
-                    XCTAssertEqual(set.still, "\(prefix)_still\(suffix)")
+                    let set = ArtSet.forTier(tier, art: id, large: large)
+                    XCTAssertNil(set.base, "\(id) 는 통그림이라 바탕이 없다")
+                    XCTAssertEqual(set.still, "\(id)_still\(suffix)")
                     if FrameSchedule.plan(tier: tier).frameCount == 2 {
-                        XCTAssertEqual(set.frames, ["\(prefix)_rest_1\(suffix)", "\(prefix)_rest_2\(suffix)"])
+                        XCTAssertEqual(set.frames, ["\(id)_rest_1\(suffix)", "\(id)_rest_2\(suffix)"])
                     } else {
-                        XCTAssertEqual(set.frames, (1...4).map { "\(prefix)_run_\($0)\(suffix)" })
+                        XCTAssertEqual(set.frames, (1...4).map { "\(id)_run_\($0)\(suffix)" })
                     }
                 }
             }
-            // run 4 + rest 2 + still 1 = 7장, 큰 것까지 14장
-            let all = ArtSet.requiredNames(art: art)
-            XCTAssertEqual(all.count, 14, art)
-            XCTAssertTrue(all.contains("\(prefix)_run_4_L"))
-            XCTAssertTrue(all.contains("\(prefix)_rest_2"))
+            // run 4 + rest 2 + still 1 = 7장, 큰 것까지 14장. 캐릭터 목록이 말하는 파일과 같아야 한다.
+            let all = ArtSet.requiredNames(art: id)
+            XCTAssertEqual(all.count, 14, id)
+            XCTAssertEqual(all, Set(CharacterCatalog.fileNames(id: id)), id)
         }
     }
 
@@ -112,14 +112,16 @@ final class FrameScheduleTests: XCTestCase {
             }
         }
         XCTAssertEqual(ArtSet.allArts.first, ArtSet.defaultArt)
-        XCTAssertEqual(ArtSet.defaultArt, "hamster2")
+        XCTAssertEqual(ArtSet.defaultArt, CharacterCatalog.defaultID)
     }
 
     func testLegacyArtsKeepTheirFiles() {
         XCTAssertEqual(ArtSet.forTier(2, art: "hamster").base, "hamsterold_bg")
         XCTAssertEqual(ArtSet.forTier(0, art: "hamster").frames, ["hamsterold_rest_1", "hamsterold_rest_2"])
         XCTAssertEqual(ArtSet.forTier(2, art: "shape", large: true).frames, ["shape_1", "shape_2", "shape_3", "shape_4"])
-        // 모르는 값은 shape 로
+        // 모르는 값(정리한 2라운드 hamster2·penguin 포함)은 shape 로
         XCTAssertEqual(ArtSet.forTier(1, art: "없는그림").still, "shape_1")
+        XCTAssertEqual(ArtSet.forTier(1, art: "penguin").still, "shape_1")
+        XCTAssertFalse(ArtSet.allArts.contains("hamster2"))
     }
 }

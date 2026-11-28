@@ -1,13 +1,14 @@
-// 스파이크 앱. 실행 인자로 바로 Live Activity 를 열어 클라우드 맥에서 사람 손 없이 찍는다.
+// 앱 진입점: 탭 3개(러너·캐릭터·설정). 실행 인자로 바로 Live Activity 를 여는 촬영용 기능은 그대로 둔다.
 //
 // 실행 인자 (xcrun simctl launch <기기> com.islandrunner.spike.app <인자...>)
-//   -autostart            켜지자마자 Activity.request (이미 있으면 갱신)
+//   -autostart            켜지자마자 Activity.request (있던 것은 끝내고 새로 엶). 단계는 -speedTier 로 고정된다.
 //   -speedTier N          0 쉼, 1 보통, 2 빠름, 3 최고(12fps)
-//   -art hamster2|penguin|rocket|hamster|shape   그림 묶음 (기본 hamster2, hamster 는 옛 임시 햄스터)
-//   -mode <방식>          sprite(기본)|spritew|p0|p0w|still|probe0|probe1|probe2|probe3 (SpikeConstants.modes)
+//   -art <id>             캐릭터 id(Shared/Characters.swift) 또는 시험용 hamster|shape (기본 turtle)
+//   -mode <방식>          spritew(기본)|sprite|p0|p0w|still|probe0|probe1|probe2|probe3 (SpikeConstants.modes)
 //   -reset                시작 전에 있던 활동을 모두 끝냄
 //   -calibrate [Hz]       교정 화면(두 색 교대, 기본 8Hz). G2 녹화 검증용
-// 주소로 단계 바꾸기 (앱이 앞으로 나오며 갱신): xcrun simctl openurl <기기> islandrunner://tier/2
+// 주소로 단계 고정 (앱이 앞으로 나오며 갱신): xcrun simctl openurl <기기> islandrunner://tier/2
+//   islandrunner://tier/auto 는 고정을 풀고 지표를 따른다.
 
 import SwiftUI
 
@@ -37,9 +38,17 @@ struct LaunchOptions {
     }
 }
 
+enum AppTab: Hashable {
+    case runner
+    case characters
+    case settings
+}
+
 @main
 struct SpikeApp: App {
-    @StateObject private var controller = ActivityController()
+    @StateObject private var model = RunnerModel()
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var tab: AppTab = .runner
     private let options = LaunchOptions.parse(ProcessInfo.processInfo.arguments)
 
     var body: some Scene {
@@ -48,23 +57,63 @@ struct SpikeApp: App {
                 if let hz = options.calibrateHz {
                     CalibrationView(hz: hz)
                 } else {
-                    ContentView(controller: controller, options: options)
+                    RootTabView(model: model, activity: model.activity, tab: $tab)
                 }
             }
             .task {
                 SpikeLog.write("launch", ProcessInfo.processInfo.arguments.dropFirst().joined(separator: " "))
                 SpikeLog.logFonts()
                 if options.autostart {
-                    await controller.startOrUpdate(tier: options.speedTier, art: options.art,
-                                                   mode: options.mode, reset: options.reset)
+                    await model.autostart(options: options)
                 }
             }
             .onOpenURL { url in
-                // islandrunner://tier/2
+                // islandrunner://tier/2 , islandrunner://tier/auto
                 SpikeLog.write("open_url", url.absoluteString)
-                guard url.host == "tier", let n = Int(url.lastPathComponent) else { return }
-                Task { await controller.setTier(n) }
+                guard url.host == "tier" else { return }
+                let last = url.lastPathComponent
+                Task { await model.setManualTier(last == "auto" ? nil : Int(last)) }
+            }
+            // initial: true — 첫 실행 때 이미 active 라 변화가 없어도 한 번 부른다(View.onChange, iOS 17).
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                switch phase {
+                case .active:
+                    model.becameActive()
+                case .background:
+                    model.movedToBackground()
+                default:
+                    break
+                }
             }
         }
+    }
+}
+
+struct RootTabView: View {
+    @ObservedObject var model: RunnerModel
+    @ObservedObject var activity: ActivityController
+    @Binding var tab: AppTab
+
+    var body: some View {
+        TabView(selection: $tab) {
+            NavigationStack {
+                HomeView(model: model, activity: activity, openSettings: { tab = .settings })
+            }
+            .tabItem { Label("러너", systemImage: "gauge.with.needle") }
+            .tag(AppTab.runner)
+
+            NavigationStack {
+                CharactersView(model: model, activity: activity)
+            }
+            .tabItem { Label("캐릭터", systemImage: "square.grid.2x2") }
+            .tag(AppTab.characters)
+
+            NavigationStack {
+                SettingsView(model: model, activity: activity)
+            }
+            .tabItem { Label("설정", systemImage: "gearshape") }
+            .tag(AppTab.settings)
+        }
+        .tint(IR.accentText)
     }
 }

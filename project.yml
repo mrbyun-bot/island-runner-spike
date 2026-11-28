@@ -6,7 +6,7 @@
 # XcodeGen 은 일반 폴더를 그룹으로 만들고 안의 파일을 하나씩 Copy Bundle Resources 에 넣으므로
 # 번들 맨 위에 "평평하게" 복사된다(폴더 구조가 남는 건 `type: folder` 로 폴더 참조를 만들 때뿐).
 # 그래서 UIImage(named:) 는 폴더 이름 없이 찾고, 하위 폴더끼리 파일 이름이 같으면 충돌한다.
-# 옛 임시 햄스터를 hamsterold_* 로 바꾼 이유가 이것이다(새 characters/hamster_* 와 겹침 방지).
+# 옛 임시 햄스터를 hamsterold_* 로 바꾼 이유가 이것이다(2라운드 characters/hamster_* 와 겹침 방지, 2라운드 그림은 11/29 삭제).
 # src/ 와 preview-*.png, *.gif 는 번들에 넣지 않는다. 폴더 평평함은 맥에서 확인(README "맥에서 확인할 것").
 name: IslandRunnerSpike
 options:
@@ -19,10 +19,11 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     TARGETED_DEVICE_FAMILY: "1"
-    # 시뮬레이터 전용 임시 서명(애플 개발자 계정 없음). 실기기 빌드는 가입 후 팀 ID 로 바꾼다.
-    CODE_SIGN_STYLE: Manual
-    CODE_SIGN_IDENTITY: "-"
-    DEVELOPMENT_TEAM: ""
+    # 서명은 여기 두지 않는다. 각 타깃의 configFiles(Config/Signing.xcconfig → Config/Local.xcconfig)에서 온다.
+    # 이유: Xcode 우선순위는 "타깃 설정 > 타깃 xcconfig > 프로젝트 설정 > 프로젝트 xcconfig" 라서
+    # 여기(프로젝트 설정)에 두면 xcconfig 를 덮고, XcodeGen 은 iOS 앱 타깃 설정에
+    # CODE_SIGN_IDENTITY: iPhone Developer 를 기본으로 넣는다(SettingPresets/Product_Platform/application_iOS.yml).
+    # 그래서 타깃마다 CODE_SIGN_IDENTITY: $(inherited) 로 그 기본값을 지우고 xcconfig 값을 받게 했다.
     CURRENT_PROJECT_VERSION: "1"
     MARKETING_VERSION: "0.1"
 targets:
@@ -45,6 +46,9 @@ targets:
           - "**/*.md"
           - "**/*.py"
         buildPhase: resources
+    configFiles:
+      Debug: Config/Signing.xcconfig
+      Release: Config/Signing.xcconfig
     info:
       path: Generated/SpikeApp-Info.plist
       properties:
@@ -69,6 +73,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.islandrunner.spike.app
         PRODUCT_NAME: SpikeApp
+        CODE_SIGN_IDENTITY: "$(inherited)"
     dependencies:
       - target: RunnerLiveActivity
         embed: true
@@ -91,6 +96,9 @@ targets:
           - "**/*.md"
           - "**/*.py"
         buildPhase: resources
+    configFiles:
+      Debug: Config/Signing.xcconfig
+      Release: Config/Signing.xcconfig
     info:
       path: Generated/RunnerLiveActivity-Info.plist
       properties:
@@ -108,18 +116,25 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.islandrunner.spike.app.liveactivity
         PRODUCT_NAME: RunnerLiveActivity
         APPLICATION_EXTENSION_API_ONLY: "YES"
+        CODE_SIGN_IDENTITY: "$(inherited)"
   SpikeTests:
     type: bundle.unit-test
     platform: iOS
-    # 앱에 붙지 않는 단독 테스트. 프레임 배치 계산·그림 이름 목록(순수 함수)만 본다.
+    # 앱에 붙지 않는 단독 테스트. 프레임 배치 계산·그림 이름 목록·캐릭터 목록·단계 경계(순수 함수)만 본다.
     sources:
       - path: Tests
       - path: Shared/FrameSchedule.swift
       - path: Shared/ArtSet.swift
+      - path: Shared/Characters.swift
+      - path: Shared/Metrics.swift
+    configFiles:
+      Debug: Config/Signing.xcconfig
+      Release: Config/Signing.xcconfig
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.islandrunner.spike.tests
         GENERATE_INFOPLIST_FILE: "YES"
+        CODE_SIGN_IDENTITY: "$(inherited)"
 schemes:
   SpikeApp:
     build:

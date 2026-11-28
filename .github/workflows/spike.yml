@@ -80,9 +80,13 @@ jobs:
         id: build
         run: |
           rc=0
+          # 서명은 Config/Signing.xcconfig 기본값(서명 없음)과 같지만, 혹시 Local.xcconfig 가 있어도
+          # 시뮬레이터용 무서명 빌드가 되게 명령줄 값으로 한 번 더 못 박는다(명령줄 값이 xcconfig 보다 우선).
           xcodebuild -project IslandRunnerSpike.xcodeproj -scheme SpikeApp \
             -destination "platform=iOS Simulator,id=${{ steps.device.outputs.udid }}" \
-            -derivedDataPath "$DERIVED" build-for-testing > "$OUT/build.log" 2>&1 || rc=$?
+            -derivedDataPath "$DERIVED" \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
+            build-for-testing > "$OUT/build.log" 2>&1 || rc=$?
           grep -E "error:|warning:|\*\* (BUILD|TEST)" "$OUT/build.log" | tail -80 || true
           exit "$rc"
 

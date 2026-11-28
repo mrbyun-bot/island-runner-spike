@@ -1,0 +1,11 @@
+// 맥북 실기기 빌드용 서명. 이 파일을 같은 폴더에 Local.xcconfig 라는 이름으로 복사한 뒤
+// <본인 팀 ID> 를 Personal Team 의 팀 ID(영문·숫자 10자리)로 바꾼다.
+//   cp Config/Local.xcconfig.example Config/Local.xcconfig
+// 팀 ID 확인: Xcode > Settings > Accounts > 내 Apple ID > 오른쪽 Team 목록의 "(Personal Team)"
+// (자세한 순서는 README "맥북에서 실기기로 확인하기")
+// Local.xcconfig 는 .gitignore 에 있어 git 에 올라가지 않는다.
+
+DEVELOPMENT_TEAM = <본인 팀 ID>
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY = Apple Development
+CODE_SIGNING_ALLOWED = YES

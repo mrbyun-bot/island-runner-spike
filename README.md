@@ -6,9 +6,18 @@
 - 원격 저장소: `git@github.com:mrbyun-bot/island-runner-spike.git` (main 에 코드, `results` 브랜치에 맥 실행 결과).
 - 그림·글꼴은 모두 팀이 직접 만들었다. `widget-anim-lab`, `WidgetAnimation`(둘 다 MIT)은 원리 설명만 참고했고 코드는 보지 않고 새로 썼다.
 
-## 맥북에서 실기기로 확인하기 (한 줄)
+## 맥북에서 실기기로 확인하기
 
-맥북에서 `git pull` 한 뒤 Xcode 에서 ▶ 를 누른다. 앱 화면의 "캐릭터" 줄(햄스터·펭귄·로켓)을 누르면 Live Activity 가 해당 그림으로 다시 시작된다. 디자이너 그림이 아직 없으면 그 캐릭터는 빨간 칸으로 보인다(없는 파일 표시).
+**처음 한 번** (서명 파일 만들기, 이후 `git pull` 해도 서명이 날아가지 않음)
+
+1. 팀 ID(영문·숫자 10자리) 찾기. Xcode > Settings > Accounts 에서 내 Apple ID 를 골라 Team 목록에 "(Personal Team)" 이 있는지 먼저 본다(회사 팀이 아닌 것). 이 화면에는 ID 가 안 보이므로, 지금 열려 있는 프로젝트에서 SpikeApp 타깃 > Signing & Capabilities 의 Team 을 "(Personal Team)" 으로 고른 다음 같은 타깃의 Build Settings 탭 검색창에 `DEVELOPMENT_TEAM` 을 쳐서 나온 값을 복사한다.
+2. 터미널에서 `cd island-runner-spike && cp Config/Local.xcconfig.example Config/Local.xcconfig` 후 `open -e Config/Local.xcconfig` 로 열어 `<본인 팀 ID>` 를 1번 값으로 바꾸고 저장한다. 이 파일은 git 에 올라가지 않는다(팀 ID 는 개인 정보).
+
+**매번**: `./tools/mac/update.sh` → Xcode 위쪽에서 SpikeApp·아이폰 고르기 → ▶
+
+`update.sh` 는 `git pull` → `xcodegen generate` → `open IslandRunnerSpike.xcodeproj` 순서다. 새 파일이 생겨도 프로젝트를 다시 만들므로 "파일 없음" 빌드 오류가 나지 않는다. xcodegen 이 없으면 `brew install xcodegen` 을 하라고 알려 주고 멈춘다.
+
+앱을 열면 탭 3개(러너·캐릭터·설정)가 나온다. 러너 탭의 [시작] 을 누르면 아일랜드에 고른 캐릭터와 오른쪽 값(예: `42%`)이 뜬다. 캐릭터 탭에서 무료 캐릭터(거북이·오리·로켓)를 누르면 아일랜드가 그 캐릭터로 다시 시작된다.
 
 ## 원리 한 단락
 
@@ -18,15 +27,20 @@
 
 ```
 project.yml                     XcodeGen 정의 (맥에서 xcodegen generate)
-App/                            앱: 실행 인자 자동 시작, 단계 버튼, 교정 화면, 로그
+App/                            앱: 탭 3개(러너·캐릭터·설정), 측정(MetricsReader), 상태·갱신 규칙(RunnerModel), 실행 인자 자동 시작, 교정 화면, 로그
+Config/                         서명 xcconfig (Signing.xcconfig 기본값 + 각자 만드는 Local.xcconfig)
+tools/mac/update.sh             맥북용: git pull → xcodegen generate → Xcode 열기
 RunnerLiveActivity/             Live Activity 위젯 확장 (위젯 1개)
 Shared/                         앱·확장 공용: 데이터 정의, 프레임 배치 계산, 캐릭터 뷰
 Tests/                          프레임 배치 계산 단위 테스트 (XCTest)
 Fonts/                          tools/fontgen.py 가 만든 마스크 폰트 2개 + ttx 덤프
 Assets/frames/                  그래픽 디자이너 그림 (도형 4장, 옛 햄스터 hamsterold_* 8장, 108×108px) — 개발자는 건드리지 않음
-Assets/frames/characters/       새 캐릭터 3종 {hamster,penguin,rocket}_{run_1..4,rest_1..2,still}@3x.png (108px), 같은 이름에 _L (240px)
-Shared/ArtSet.swift             art 값 → 그림 파일 이름을 정하는 유일한 곳
-tools/check_art_files.py        ArtSet 이름 목록과 실제 파일·크기 대조 (없으면 실패)
+Assets/frames/characters/       캐릭터 10종 {id}_{run_1..4,rest_1..2,still}@3x.png (108px), 같은 이름에 _L (240px), 평평하게
+Shared/Characters.swift         캐릭터 목록(id, 한글 이름, 무료/팩) — 캐릭터를 바꿀 때 고치는 유일한 곳
+Shared/ArtSet.swift             art 값 → 그림 파일 이름 (캐릭터는 Characters.swift 규칙, 시험용 hamster·shape)
+Shared/Metrics.swift            지표 종류(CPU/메모리/배터리)와 단계 경계(10·50·80%)
+Shared/Theme.swift              색 토큰(검정·주황 #FF9F0A·뼈색)
+tools/check_art_files.py        Characters.swift 의 id 를 읽어 실제 파일·크기 대조 (없으면 실패)
 tools/schedule.py               프레임 배치 계산 파이썬판 + 검증표 출력
 tools/fontgen.py                마스크 폰트 생성·검사
 tools/ci/run_cases.sh           맥 러너 촬영 순서 (G1 → G2 → P0 → P1 → P2 → P2b → P3 → J7 시도)
@@ -203,6 +217,32 @@ xcrun simctl launch booted com.islandrunner.spike.app -calibrate 8   # G2 교정
 4. 캐릭터 버튼 연속 누름: 끝내고 다시 여는 사이 `Activity.activities` 가 비는지(`end(.immediate)` 직후). 안 비면 "시작 실패"가 상태 줄에 나온다.
 5. 확장 화면 왼쪽에 80pt 캐릭터 + 오른쪽 단계 글자 + 아래 한 줄이 아일랜드 확장 높이에 들어가는지(잘리면 80 을 줄이거나 아래 글자를 뺀다).
 6. 단위 테스트 타깃에 `Shared/ArtSet.swift` 를 추가했다(FrameSchedule.swift 와 함께). 컴파일되는지.
+
+## 제품 화면·캐릭터 선택·실시간 지표 (2026-11-29)
+
+- 캐릭터 10종: 무료 turtle(거북이)·duck(오리)·rocket(로켓), 동물 팩 dog·rabbit·squirrel, 탈것·사물 팩 train·bike·skateboard·balloon. 목록은 `Shared/Characters.swift` 하나. 그림은 7라운드 임시본(`art-round7` 브랜치)을 `Assets/frames/characters/` 에 평평하게 넣었다. 8라운드 그림은 **같은 이름 파일을 덮어쓰기만** 하면 된다(코드 수정 없음). 넣은 뒤 `python3 tools/check_art_files.py`.
+- 2라운드 그림(hamster·penguin, 옛 rocket)과 art 값 `hamster2`·`penguin` 은 지웠다. 시험용 `hamster`(옛 임시 햄스터)·`shape` 는 실행 인자와 설정 > 개발(디버그 빌드)에서만 고른다.
+- 측정: `App/MetricsReader.swift` — CPU `host_processor_info` 틱 차이, 메모리 `host_statistics64`(활성+고정+압축 페이지), 배터리 `UIDevice.batteryLevel`. 앱이 앞에 있을 때 1초마다.
+- 단계: 고른 지표 값 0~9 쉼, 10~49 보통, 50~79 빠름, 80~ 최고(`SpeedRule`, 테스트 있음). 기본 지표 CPU, 설정에서 CPU/메모리/배터리.
+- Live Activity 로 넘기는 값: `ContentState` 에 `metric`·`value`(0~100, 모르면 -1)·`measuredAt` 추가. 옛 형식도 읽게 직접 디코딩한다. App Group 은 무료 계정이라 쓰지 않는다.
+- 갱신 규칙(`App/RunnerModel.swift` 머리말): 단계가 바뀌면 바로(2초 간격 이상), 값이 5%p 이상 움직이면 10초 간격, 그 밖엔 60초마다, 앱이 뒤로 갈 때 한 번. 단계 고정(개발 구역·`-autostart`) 중에는 단계가 바뀔 때만.
+- 앱이 뒤에 있으면 iOS 가 앱을 재워 CPU·메모리·배터리를 더 못 잰다. 아일랜드 확장·잠금 화면에 "9:38 측정 · 앱을 닫으면 값이 멈춤" 을 보이고, 설정 화면 설명에도 적었다.
+- 축소 오른쪽 값 글자는 고정 폭 34pt(`SpikeConstants.trailingValueWidth`). 14pt 반굵게 고정폭 숫자로 "42%" 가 약 29pt 라 20pt 로는 "4…" 로 잘린다. "100%" 는 0.7배까지 줄어든다.
+- 8시간 수명: 앱을 열었을 때 시스템이 8시간으로 끝낸 활동은 다시 열고, 30분 안쪽으로 남았으면 새로 연다. 사용자가 8시간 전에 직접 내린 활동은 다시 열지 않는다.
+- 서명: 각 타깃 `configFiles` → `Config/Signing.xcconfig`(기본: 서명 없음) → `#include? "Local.xcconfig"`(맥북 개인 팀). 클라우드 맥 CI 는 명령줄 값(`CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=`)으로 한 번 더 못 박는다.
+
+### 맥에서 확인할 것 (2026-11-29, 이 서버에 Swift 컴파일러가 없어 컴파일 못 함)
+
+1. **XcodeGen 서명 설정이 의도대로 붙는지.** Xcode 에서 SpikeApp 타깃 > Build Settings > "Signing" 묶음의 Code Signing Identity·Development Team·Code Signing Style 이 Local.xcconfig 값(Apple Development / 팀 ID / Automatic)으로 보여야 한다. 근거: XcodeGen 은 iOS 앱 타깃에 `CODE_SIGN_IDENTITY: iPhone Developer` 를 기본으로 넣으므로(`SettingPresets/Product_Platform/application_iOS.yml`) 타깃 설정에 `$(inherited)` 를 넣어 xcconfig 값을 받게 했다. `configFiles` 경로가 project.yml 기준 상대 경로라는 것은 XcodeGen 문서에 적혀 있지 않아 확인 못 함(예제는 상대 경로).
+2. `#include? "Local.xcconfig"` (물음표 = 없으면 넘어감)가 Xcode 27 에서 되는지. 안 되면 `#include` 로 바꾸고 빈 Local.xcconfig 를 만들면 된다.
+3. Mach API 이름·형: `host_processor_info(mach_host_self(), PROCESSOR_CPU_LOAD_INFO, ...)`, `vm_deallocate(mach_task_self_, vm_address_t(bitPattern: info), ...)`, `host_statistics64(..., HOST_VM_INFO64, ...)`, `vm_kernel_page_size`, `vm_statistics64.compressor_page_count`. 널리 쓰는 형태로 썼지만 컴파일 못 함.
+4. 실기기에서 `host_processor_info` 가 기기 전체 값을 주는지(샌드박스가 막으면 CPU 가 "–"). 앱 자신이 1/24초마다 캐릭터를 그리므로 CPU 값에 앱 자체 몫이 조금 섞인다.
+5. `ContentState` 의 직접 쓴 `init(from:)`/`encode(to:)` 와 `CodingKeys` 가 `ActivityAttributes` 요구 조건(Codable & Hashable)을 만족하는지.
+6. `.onChange(of: scenePhase, initial: true) { _, phase in }`, `.sensoryFeedback(.selection, trigger:)`, `TimelineView(.animation(minimumInterval:paused:))`, `.contentTransition(.numericText())`, `DynamicIsland { ... }.keylineTint(...)` (모두 iOS 17 이하 API 로 문서 확인).
+7. 확장 아일랜드 높이: 왼쪽 80pt 캐릭터 + 가운데 단계 글자 + 아래 띠·측정 시각 줄이 잘리지 않는지. 잘리면 아래 `MeasuredLine` 을 뺀다.
+8. 축소 오른쪽 34pt 값 글자가 아일랜드 폭을 너무 넓히는지, 왼쪽 캐릭터 깜빡임과 관계가 있는지(값이 바뀔 때만 다시 그려진다).
+9. 앱이 뒤로 갈 때 보내는 마지막 갱신(`movedToBackground` 의 Task)이 앱이 잠들기 전에 끝나는지. 안 끝나면 아일랜드에 한 단계 전 값이 남는다.
+10. 라이트 모드에서 무대(검정)·글자 대비, 다크 모드 탭 막대 선택 색.
 
 ## 하지 않은 것
 

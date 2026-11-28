@@ -16,11 +16,17 @@ open IslandRunnerSpike.xcodeproj
 
 `xcodegen generate` 끝에 "Created project at ..." 가 나오면 된다. 프로젝트 파일 이름이 다르면 `ls *.xcodeproj` 로 확인(이름은 IslandRunnerSpike.xcodeproj 일 것).
 
-## 2. Xcode 에서 서명 설정 (한 번만)
-1. 메뉴 Xcode > Settings > Accounts > 왼쪽 아래 `+` > Apple ID 로그인.
-2. 왼쪽 맨 위 `IslandRunnerSpike` 프로젝트 클릭 > TARGETS 에서 `SpikeApp` 선택 > **Signing & Capabilities**.
-3. "Automatically manage signing" 체크, Team 은 **(Personal Team)** 선택.
-4. TARGETS 의 `RunnerLiveActivity` 도 똑같이 설정(Team 같은 것).
+## 2. 서명 설정 (한 번만, 2026-11-29부터 파일로)
+예전에는 Xcode 화면에서 Team 을 골랐지만, `xcodegen generate` 를 다시 할 때마다 그 설정이 지워졌다. 이제는 파일 하나에 적어 둔다.
+1. 메뉴 Xcode > Settings > Accounts > 왼쪽 아래 `+` > Apple ID 로그인(이미 했으면 넘어감).
+2. 팀 ID 찾기: 열린 프로젝트에서 TARGETS 의 `SpikeApp` > Signing & Capabilities > Team 을 **(Personal Team)** 으로 고른 뒤, 같은 타깃의 Build Settings 탭 검색창에 `DEVELOPMENT_TEAM` 을 쳐서 나온 10자리 값을 복사.
+3. 터미널에서:
+   ```
+   cp Config/Local.xcconfig.example Config/Local.xcconfig
+   open -e Config/Local.xcconfig
+   ```
+   `<본인 팀 ID>` 를 2번 값으로 바꾸고 저장. 이 파일은 git 에 올라가지 않는다.
+4. 이후에는 매번 `./tools/mac/update.sh` 한 줄(받기 → 프로젝트 만들기 → Xcode 열기). 서명은 그대로 남는다.
 5. 빨간 오류가 나오면 오류 문구를 캡처해서 알려 준다(번들 ID 가 이미 쓰인다는 오류면 이름을 바꿔 준다).
 
 ## 3. 아이폰 준비
@@ -31,10 +37,10 @@ open IslandRunnerSpike.xcodeproj
 ## 4. 실행
 1. Xcode 위쪽 가운데에서 실행 대상(Scheme)을 `SpikeApp`, 기기를 연결한 아이폰으로 고른다.
 2. ▶ 실행. 처음 한 번은 아이폰 설정 > 일반 > VPN 및 기기 관리 > 개발자 앱 > **신뢰**.
-3. 앱에서 단계(쉼/보통/빠름) 선택 후 **시작**. 아이폰 홈 화면으로 나가서 아일랜드 왼쪽을 본다.
+3. 앱 러너 탭에서 **시작**. 아이폰 홈 화면으로 나가서 아일랜드 왼쪽(캐릭터)과 오른쪽(값, 예: 42%)을 본다. 캐릭터 탭에서 거북이·오리·로켓을 바꿔 본다.
 
 ## 5. 봐 줄 것 (사장님 눈으로)
-- 아일랜드 왼쪽에서 햄스터가 계속 달리는가, 쉼/보통/빠름이 눈으로 구분되는가.
+- 아일랜드 왼쪽에서 캐릭터가 계속 달리는가, CPU 값이 바뀌면 속도가 바뀌는가(앱이 앞에 있을 때만 잼).
 - 홈 화면에서 5분 두었을 때 계속 움직이는가. 화면을 잠갔다가 켰을 때는?
 - 아일랜드를 길게 눌러 펼친 화면, 잠금 화면에서의 모습.
 - 폭이 늘어나거나 글자가 깨지는 곳, 앱이 뜨거워지는지.

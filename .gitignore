@@ -4,3 +4,5 @@ DerivedData/
 results/
 *.xcresult
 __pycache__/
+# 맥북 실기기 서명(팀 ID). 각자 Config/Local.xcconfig.example 을 복사해 만든다.
+Config/Local.xcconfig

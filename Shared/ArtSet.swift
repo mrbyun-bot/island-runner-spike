@@ -2,12 +2,13 @@
 // Foundation 만 쓰므로 단위 테스트 타깃(SpikeTests)도 이 파일을 컴파일한다.
 //
 // art 값과 파일 (모두 @3x PNG, 번들 맨 위에 평평하게 복사됨 — project.yml 머리말 참고)
-//   hamster2 / penguin / rocket   Assets/frames/characters/{char}_run_1..4, _rest_1..2, _still
-//                                 작은 칸(compact·minimal) 108×108px, 큰 칸(확장·잠금 화면) 이름 끝에 _L, 240×240px
-//                                 각 장이 완성된 통그림이라 base(바탕)는 없다.
-//   hamster   시험·회귀용 옛 임시 햄스터 Assets/frames/hamsterold_*.png (바탕 hamsterold_bg 를 따로 깐다)
-//   shape     시험·회귀용 1색 도형      Assets/frames/shape_1..4.png
-//   큰 칸 그림이 없는 옛 두 묶음(hamster, shape)은 큰 칸에서도 같은 파일을 쓴다.
+//   캐릭터 10종  id 와 파일 규칙은 Shared/Characters.swift (CharacterCatalog) 한 곳.
+//                작은 칸(compact·minimal) 108px, 큰 칸(확장·잠금 화면·앱) 이름 끝 _L 240px. 바탕(base) 없음.
+//   개발자 시험용(선택 화면에는 안 보임, 실행 인자 -art 와 설정 > 개발에서만)
+//     hamster   옛 임시 햄스터 Assets/frames/hamsterold_*.png (바탕 hamsterold_bg 를 따로 깐다)
+//     shape     1색 도형      Assets/frames/shape_1..4.png (CI 촬영 기본)
+//   큰 칸 그림이 없는 시험용 두 묶음은 큰 칸에서도 같은 파일을 쓴다.
+//   2라운드 그림(hamster2·penguin)은 11/29 정리했다. 모르는 값은 shape 로 그린다.
 
 import Foundation
 
@@ -18,26 +19,21 @@ public struct ArtSet {
     public let frames: [String]
     public let still: String
 
-    /// 새 캐릭터 3종: art 값 → 파일 이름 앞부분
-    public static let characterPrefix: [String: String] = [
-        "hamster2": "hamster",
-        "penguin": "penguin",
-        "rocket": "rocket",
-    ]
-    /// 앱이 받아들이는 art 값. 첫 번째가 기본값.
-    public static let allArts = ["hamster2", "penguin", "rocket", "hamster", "shape"]
-    public static let defaultArt = "hamster2"
+    /// 개발자 시험용 art 값
+    public static let devArts = ["hamster", "shape"]
+    /// 앱이 받아들이는 art 값 전체. 캐릭터 10종 + 시험용.
+    public static var allArts: [String] { CharacterCatalog.all.map { $0.id } + devArts }
+    public static var defaultArt: String { CharacterCatalog.defaultID }
 
     /// 단계별로 쓸 그림. 쉼은 호흡 2장, 나머지는 달리기 4장.
-    /// large 가 true 면 확장·잠금 화면용 큰 파일(_L, 240px)을 돌려준다.
+    /// large 가 true 면 확장·잠금 화면·앱용 큰 파일(_L, 240px)을 돌려준다.
     public static func forTier(_ tier: Int, art: String, large: Bool = false) -> ArtSet {
         let rest = FrameSchedule.plan(tier: tier).frameCount == 2
-        if let prefix = characterPrefix[art] {
-            let suffix = large ? "_L" : ""
-            let frames = rest
-                ? ["\(prefix)_rest_1\(suffix)", "\(prefix)_rest_2\(suffix)"]
-                : (1...4).map { "\(prefix)_run_\($0)\(suffix)" }
-            return ArtSet(base: nil, frames: frames, still: "\(prefix)_still\(suffix)")
+        if CharacterCatalog.info(art) != nil {
+            let poses = rest ? ["rest_1", "rest_2"] : ["run_1", "run_2", "run_3", "run_4"]
+            return ArtSet(base: nil,
+                          frames: poses.map { CharacterCatalog.fileName(id: art, pose: $0, large: large) },
+                          still: CharacterCatalog.fileName(id: art, pose: "still", large: large))
         }
         if art == "hamster" {
             if rest {
@@ -77,6 +73,11 @@ public enum SpikeConstants {
     public static let compactSize: CGFloat = 36
     /// 확장·잠금 화면 캐릭터 크기(pt). 그림은 @3x 240px.
     public static let largeSize: CGFloat = 80
+    /// 아일랜드 축소 오른쪽 값 글자("42%")의 고정 폭(pt). 값이 바뀌어도 아일랜드 폭이 출렁이지 않게 한다.
+    /// 14pt 반굵게 고정폭 숫자로 "42%" 가 약 29pt 라 20pt 로는 잘린다. 34pt 로 두고 "100%" 는 줄여 맞춘다.
+    public static let trailingValueWidth: CGFloat = 34
+    /// Live Activity 최대 수명(애플 문서: 8시간 동안 활성, 그 뒤 시스템이 끝냄)
+    public static let activityLifetime: TimeInterval = 8 * 60 * 60
     /// 실행 인자 -mode 로 받을 수 있는 값 (뜻은 Shared/SpriteView.swift 머리말)
     public static let modes = ["sprite", "spritew", "p0", "p0w", "still", "probe0", "probe1", "probe2", "probe3"]
 }
