@@ -1,0 +1,10 @@
+[
+  {"id": "caramel", "name": "캐러멜", "hex": "#E2A26C", "default": true},
+  {"id": "coral", "name": "산호", "hex": "#FF8C7A"},
+  {"id": "milktea", "name": "밀크티", "hex": "#CDAA8E"},
+  {"id": "stone", "name": "돌회색", "hex": "#B9B1A8"},
+  {"id": "mugwort", "name": "쑥", "hex": "#A6BF8E"},
+  {"id": "apricot", "name": "살구", "hex": "#FFB48A"},
+  {"id": "mint", "name": "민트", "hex": "#8FD9BE"},
+  {"id": "sky", "name": "하늘", "hex": "#A9D7FF"}
+]
