@@ -104,7 +104,7 @@ struct HomeView: View {
     }
 
     private var character: some View {
-        AppRunnerSprite(art: model.effectiveArt, tier: model.tier, size: 132)
+        AppRunnerSprite(art: model.effectiveArt, color: model.effectiveColor, tier: model.tier, size: 132)
             .accessibilityLabel("\(model.selectedCharacter.name), \(SpeedRule.name(model.tier)) 속도로 달리는 중")
     }
 

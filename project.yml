@@ -8,6 +8,11 @@
 # 그래서 UIImage(named:) 는 폴더 이름 없이 찾고, 하위 폴더끼리 파일 이름이 같으면 충돌한다.
 # 옛 임시 햄스터를 hamsterold_* 로 바꾼 이유가 이것이다(2라운드 characters/hamster_* 와 겹침 방지, 2라운드 그림은 11/29 삭제).
 # src/ 와 preview-*.png, *.gif 는 번들에 넣지 않는다. 폴더 평평함은 맥에서 확인(README "맥에서 확인할 것").
+# 캐릭터 그림(11/30, 5종 × 9색 × 14장 = 630장)은 이름에 색을 넣어({id}_{색id}_{포즈}[_L]@3x.png) 평평해도 겹치지 않는다.
+# 무료 계정이라 App Group 이 없어 확장이 앱 번들을 못 읽으므로, 같은 그림을 두 타깃에 모두 넣는다(두 벌).
+# 그림은 tools/import_art.py 가 optipng 로 이미 무손실 압축(팔레트 PNG)해 두었으므로 Xcode 의 PNG 재압축
+# (COMPRESS_PNG_FILES, iOS 전용 CgBI 형식으로 바꿔 오히려 커질 수 있음)을 두 타깃에서 끈다.
+# 그림 파일이 더해지거나 빠지면 맥에서 xcodegen generate 를 다시 해야 번들에 반영된다(tools/mac/update.sh 가 함).
 name: IslandRunnerSpike
 options:
   bundleIdPrefix: com.islandrunner.spike
@@ -74,6 +79,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.islandrunner.spike.app
         PRODUCT_NAME: SpikeApp
         CODE_SIGN_IDENTITY: "$(inherited)"
+        COMPRESS_PNG_FILES: "NO"
+        STRIP_PNG_TEXT: "YES"
     dependencies:
       - target: RunnerLiveActivity
         embed: true
@@ -117,6 +124,8 @@ targets:
         PRODUCT_NAME: RunnerLiveActivity
         APPLICATION_EXTENSION_API_ONLY: "YES"
         CODE_SIGN_IDENTITY: "$(inherited)"
+        COMPRESS_PNG_FILES: "NO"
+        STRIP_PNG_TEXT: "YES"
   SpikeTests:
     type: bundle.unit-test
     platform: iOS

@@ -17,7 +17,7 @@
 
 `update.sh` 는 `git pull` → `xcodegen generate` → `open IslandRunnerSpike.xcodeproj` 순서다. 새 파일이 생겨도 프로젝트를 다시 만들므로 "파일 없음" 빌드 오류가 나지 않는다. xcodegen 이 없으면 `brew install xcodegen` 을 하라고 알려 주고 멈춘다.
 
-앱을 열면 탭 3개(러너·캐릭터·설정)가 나온다. 러너 탭의 [시작] 을 누르면 아일랜드에 고른 캐릭터와 오른쪽 값(예: `42%`)이 뜬다. 캐릭터 탭에서 무료 캐릭터(거북이·오리·로켓)를 누르면 아일랜드가 그 캐릭터로 다시 시작된다.
+앱을 열면 탭 3개(러너·캐릭터·설정)가 나온다. 러너 탭의 [시작] 을 누르면 아일랜드에 고른 캐릭터와 오른쪽 값(예: `42%`)이 뜬다. 캐릭터 탭에서 캐릭터(말·치타·돼지·사슴, 사람은 그림이 오기 전까지 "준비 중")를 누르고 몸 색 9개 중 하나를 고르면 아일랜드·잠금 화면·앱 무대가 바로 그 캐릭터·색으로 바뀐다(활동을 다시 열지 않는다).
 
 ## 원리 한 단락
 
@@ -35,12 +35,13 @@ Shared/                         앱·확장 공용: 데이터 정의, 프레임 
 Tests/                          프레임 배치 계산 단위 테스트 (XCTest)
 Fonts/                          tools/fontgen.py 가 만든 마스크 폰트 2개 + ttx 덤프
 Assets/frames/                  그래픽 디자이너 그림 (도형 4장, 옛 햄스터 hamsterold_* 8장, 108×108px) — 개발자는 건드리지 않음
-Assets/frames/characters/       캐릭터 10종 {id}_{run_1..4,rest_1..2,still}@3x.png (108px), 같은 이름에 _L (240px), 평평하게
-Shared/Characters.swift         캐릭터 목록(id, 한글 이름, 무료/팩) — 캐릭터를 바꿀 때 고치는 유일한 곳
+Assets/frames/characters/       캐릭터 5종 × 9색 {id}_{색id}_{run_1..4,rest_1..2,still}@3x.png (108px), 같은 이름에 _L (240px), 평평하게
+Shared/Characters.swift         캐릭터 목록(id, 한글 이름, 무료/팩, 기본색)·몸 색 목록·선택 저장 — 캐릭터·색을 바꿀 때 고치는 유일한 곳
 Shared/ArtSet.swift             art 값 → 그림 파일 이름 (캐릭터는 Characters.swift 규칙, 시험용 hamster·shape)
 Shared/Metrics.swift            지표 종류(CPU/메모리/배터리)와 단계 경계(10·50·80%)
 Shared/Theme.swift              색 토큰(검정·주황 #FF9F0A·뼈색)
-tools/check_art_files.py        Characters.swift 의 id 를 읽어 실제 파일·크기 대조 (없으면 실패)
+tools/import_art.py --round N   그림 브랜치 art-roundN 의 색별 그림을 검사·무손실 압축해 characters/ 로 (다시 돌리면 덮어쓰기)
+tools/check_art_files.py        Characters.swift 의 id·색을 읽어 실제 파일·크기 대조 (그림 없는 캐릭터는 알림, 일부만 있으면 실패)
 tools/schedule.py               프레임 배치 계산 파이썬판 + 검증표 출력
 tools/fontgen.py                마스크 폰트 생성·검사
 tools/ci/run_cases.sh           맥 러너 촬영 순서 (G1 → G2 → P0 → P1 → P2 → P2b → P3 → J7 시도)
@@ -243,6 +244,25 @@ xcrun simctl launch booted com.islandrunner.spike.app -calibrate 8   # G2 교정
 8. 축소 오른쪽 34pt 값 글자가 아일랜드 폭을 너무 넓히는지, 왼쪽 캐릭터 깜빡임과 관계가 있는지(값이 바뀔 때만 다시 그려진다).
 9. 앱이 뒤로 갈 때 보내는 마지막 갱신(`movedToBackground` 의 Task)이 앱이 잠들기 전에 끝나는지. 안 끝나면 아일랜드에 한 단계 전 값이 남는다.
 10. 라이트 모드에서 무대(검정)·글자 대비, 다크 모드 탭 막대 선택 색.
+
+## 새 캐릭터 5종 + 몸 색 선택 (2026-11-30)
+
+- 캐릭터: horse(말)·cheetah(치타)·pig(돼지)·deer(사슴)·runner(사람). 7라운드 10종과 그림 140장은 지웠다. 팩 구분은 미정이라 모두 기본(무료). 기본 캐릭터 horse.
+- 몸 색 9개(white 흰색 기본, milktea, stone, caramel, mugwort, mint, sky, lavender, rose). 앱에서 색을 칠하지 않고 색마다 따로 그린 파일을 쓴다. 캐릭터마다 고른 색을 따로 저장(`bodyColor.<id>`). 기본색은 모두 흰색이고 `Characters.swift` 의 그 줄 `defaultColor` 하나로 바꾼다.
+- 파일 이름 `{id}_{색id}_{포즈}[_L]@3x.png`. 번들은 평평하므로 이름에 색을 넣어 겹치지 않게 했다. App Group 이 없어 앱·확장 두 번들에 같은 파일이 들어간다.
+- 그림 넣기: `python3 tools/import_art.py --round 15`(했음). 16라운드에 사람이 오면 `python3 tools/import_art.py --round 16` 한 줄 → `python3 tools/check_art_files.py` → 커밋. 코드는 안 고친다. 브랜치에 아직 안 올렸으면 `--src <작업 폴더>`.
+- 그림이 없는 캐릭터(사람)는 캐릭터 탭에서 "준비 중" 칸으로 보이고 누를 수 없다. 번들에 파일이 있는지는 실행할 때 `ArtFiles`(Shared/ArtSet.swift)가 센다. 어떤 색만 없으면 그 색 점이 흐려지고, 확장은 있는 색으로 그린다(빨간 칸 대신).
+- `ContentState` 에 `character`·`color` 를 더했다. 캐릭터·색을 바꾸면 update 한 번으로 바뀐다(예전처럼 끝내고 다시 열지 않음). 옛 형식 상태는 `attributes.art`·흰색으로 읽는다.
+- 용량: optipng 무손실 압축(픽셀 같음 확인)으로 4종 3.11MB → 1.15MB. 5종이면 약 1.45MB, 두 번들 약 2.9MB. Xcode 의 PNG 재압축(`COMPRESS_PNG_FILES`)은 두 타깃에서 껐다.
+- 실행 인자 `-color <색id>` (저장 안 함)를 더했다.
+
+### 맥에서 확인할 것 (2026-11-30)
+
+1. `./tools/mac/update.sh` 로 프로젝트를 다시 만든 뒤 빌드가 되는지(그림 504장이 새로 생겨 `xcodegen generate` 필수).
+2. 캐릭터 탭: 말·치타·돼지·사슴 칸에 그림, 사람 칸에 "준비 중". 색 점 9개가 한 줄에 들어가는지, 고른 점에 주황 고리.
+3. 색을 바꾸면 아일랜드·확장·잠금 화면이 몇 초 안에 그 색으로 바뀌는지(다시 열지 않으므로 비는 순간이 없어야 함).
+4. 앱을 지웠다 다시 깔지 않고 덮어 설치했을 때, 떠 있던 옛 활동이 도형(shape)으로 보이다가 다음 갱신에 말로 바뀌는지.
+5. 빌드 결과 `SpikeApp.app` 와 `PlugIns/RunnerLiveActivity.appex` 에 `horse_white_run_1@3x.png` 가 맨 위에 있는지(폴더 안이면 `ArtFiles` 가 찾아가지만 확인 필요).
 
 ## 하지 않은 것
 

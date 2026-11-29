@@ -1,53 +1,134 @@
-// 캐릭터 목록(Shared/Characters.swift)과 속도 단계 경계(Shared/Metrics.swift) 테스트.
+// 캐릭터·몸 색 목록, 파일 이름 규칙, 색 저장/복원(Shared/Characters.swift)과 속도 단계 경계(Shared/Metrics.swift) 테스트.
 // 테스트 타깃은 앱에 붙지 않고 Shared 의 순수 파일만 같이 컴파일한다(project.yml SpikeTests).
 
 import XCTest
 
 final class CharacterAndSpeedTests: XCTestCase {
-    // MARK: 캐릭터 목록
+    // MARK: 캐릭터 목록 (11/30 확정: 말·치타·돼지·사슴·사람)
 
-    func testTenCharactersWithUniqueIDs() {
+    func testFiveCharactersWithUniqueIDs() {
         let ids = CharacterCatalog.all.map { $0.id }
-        XCTAssertEqual(ids.count, 10)
+        XCTAssertEqual(ids, ["horse", "cheetah", "pig", "deer", "runner"])
         XCTAssertEqual(Set(ids).count, ids.count, "id 중복")
-        XCTAssertEqual(Set(ids), ["dog", "rabbit", "turtle", "duck", "squirrel",
-                                  "train", "bike", "skateboard", "balloon", "rocket"])
-    }
-
-    func testFreeCharactersAndPacks() {
-        XCTAssertEqual(CharacterCatalog.characters(in: .free).map { $0.id }, ["turtle", "duck", "rocket"])
-        XCTAssertEqual(Set(CharacterCatalog.characters(in: .animals).map { $0.id }), ["dog", "rabbit", "squirrel"])
-        XCTAssertEqual(Set(CharacterCatalog.characters(in: .vehicles).map { $0.id }),
-                       ["train", "bike", "skateboard", "balloon"])
         XCTAssertEqual(CharacterCatalog.info(CharacterCatalog.defaultID)?.isFree, true, "기본 캐릭터는 무료여야 한다")
+        XCTAssertNotEqual(CharacterCatalog.defaultID, "runner", "그림이 아직 없는 캐릭터를 기본으로 두지 않는다")
         for character in CharacterCatalog.all {
             XCTAssertFalse(character.name.isEmpty)
             XCTAssertEqual(character.isFree, character.pack == .free)
+            XCTAssertFalse(character.id.contains("_"), "id 에 밑줄 금지: \(character.id)")
+            XCTAssertNotNil(BodyColorCatalog.info(character.defaultColor), "\(character.id) 기본색이 목록에 없음")
         }
     }
 
-    /// 파일 이름 규칙 {id}_{run_1..4, rest_1..2, still}[_L] (확장자·@3x 는 번들이 붙인다)
-    func testFileNameRule() {
-        XCTAssertEqual(CharacterCatalog.fileName(id: "dog", pose: "run_1", large: false), "dog_run_1")
-        XCTAssertEqual(CharacterCatalog.fileName(id: "dog", pose: "still", large: true), "dog_still_L")
-        let allowed = Set(["run_1", "run_2", "run_3", "run_4", "rest_1", "rest_2", "still"])
-        for character in CharacterCatalog.all {
-            let names = CharacterCatalog.fileNames(id: character.id)
-            XCTAssertEqual(names.count, 14, character.id)
-            XCTAssertEqual(Set(names).count, 14, "\(character.id) 이름 중복")
-            for name in names {
-                XCTAssertTrue(name.hasPrefix(character.id + "_"), name)
-                var pose = String(name.dropFirst(character.id.count + 1))
-                if pose.hasSuffix("_L") {
-                    pose = String(pose.dropLast(2))
-                }
-                XCTAssertTrue(allowed.contains(pose), name)
-            }
-            XCTAssertEqual(names.filter { $0.hasSuffix("_L") }.count, 7, character.id)
+    func testBodyColors() {
+        let ids = BodyColorCatalog.all.map { $0.id }
+        XCTAssertEqual(ids, ["white", "milktea", "stone", "caramel", "mugwort", "mint", "sky", "lavender", "rose"])
+        XCTAssertEqual(Set(ids).count, ids.count)
+        XCTAssertEqual(BodyColorCatalog.defaultID, "white")
+        XCTAssertEqual(BodyColorCatalog.info("white")?.name, "흰색")
+        XCTAssertEqual(BodyColorCatalog.info("white")?.hex, 0xF4F1EC)
+        for color in BodyColorCatalog.all {
+            XCTAssertFalse(color.id.contains("_"), "색 id 에 밑줄 금지: \(color.id)")
+            XCTAssertFalse(color.name.isEmpty)
+            XCTAssertLessThanOrEqual(color.hex, 0xFFFFFF)
         }
-        // 서로 다른 캐릭터끼리 파일 이름이 겹치면 번들(평평하게 복사)에서 충돌한다.
+        // 지금은 모두 흰색 기본(동물별 기본색은 사용자 미확정)
+        for character in CharacterCatalog.all {
+            XCTAssertEqual(CharacterCatalog.defaultColor(for: character.id), "white", character.id)
+        }
+        XCTAssertEqual(CharacterCatalog.defaultColor(for: "없는캐릭터"), "white")
+    }
+
+    /// 파일 이름 규칙 {id}_{색id}_{run_1..4, rest_1..2, still}[_L] (확장자·@3x 는 번들이 붙인다)
+    func testFileNameRule() {
+        XCTAssertEqual(CharacterCatalog.fileName(id: "horse", color: "white", pose: "run_1", large: false),
+                       "horse_white_run_1")
+        XCTAssertEqual(CharacterCatalog.fileName(id: "pig", color: "rose", pose: "still", large: true),
+                       "pig_rose_still_L")
+        let allowed = Set(CharacterCatalog.poses)
+        for character in CharacterCatalog.all {
+            for color in BodyColorCatalog.all {
+                let names = CharacterCatalog.fileNames(id: character.id, color: color.id)
+                XCTAssertEqual(names.count, 14, character.id)
+                XCTAssertEqual(Set(names).count, 14, "\(character.id) \(color.id) 이름 중복")
+                let prefix = "\(character.id)_\(color.id)_"
+                for name in names {
+                    XCTAssertTrue(name.hasPrefix(prefix), name)
+                    var pose = String(name.dropFirst(prefix.count))
+                    if pose.hasSuffix("_L") {
+                        pose = String(pose.dropLast(2))
+                    }
+                    XCTAssertTrue(allowed.contains(pose), name)
+                }
+                XCTAssertEqual(names.filter { $0.hasSuffix("_L") }.count, 7, character.id)
+            }
+            XCTAssertEqual(CharacterCatalog.fileNames(id: character.id).count, 14 * BodyColorCatalog.all.count)
+        }
+        // 캐릭터·색끼리 파일 이름이 겹치면 번들(평평하게 복사)에서 충돌한다. 시험용 그림 이름과도 겹치면 안 된다.
         let every = CharacterCatalog.all.flatMap { CharacterCatalog.fileNames(id: $0.id) }
+        XCTAssertEqual(every.count, 5 * 9 * 14)
         XCTAssertEqual(Set(every).count, every.count)
+        let dev = ArtSet.devArts.flatMap { ArtSet.requiredNames(art: $0) }
+        XCTAssertTrue(Set(every).isDisjoint(with: dev))
+    }
+
+    // MARK: 고른 캐릭터·몸 색 저장/복원
+
+    private func freshDefaults() -> (UserDefaults, String) {
+        let suite = "CharacterChoiceStoreTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        return (defaults, suite)
+    }
+
+    func testColorSaveAndRestore() {
+        let (defaults, suite) = freshDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = CharacterChoiceStore(defaults: defaults)
+        // 처음에는 캐릭터 기본색(흰색)
+        XCTAssertEqual(store.color(for: "pig"), "white")
+        XCTAssertTrue(store.setColor("rose", for: "pig"))
+        XCTAssertTrue(store.setColor("caramel", for: "cheetah"))
+        // 새로 만든 저장소(앱을 다시 켠 것과 같음)에서도 캐릭터마다 따로 복원
+        let reopened = CharacterChoiceStore(defaults: defaults)
+        XCTAssertEqual(reopened.color(for: "pig"), "rose")
+        XCTAssertEqual(reopened.color(for: "cheetah"), "caramel")
+        XCTAssertEqual(reopened.color(for: "horse"), "white")
+        XCTAssertEqual(defaults.string(forKey: CharacterChoiceStore.colorKey(for: "pig")), "rose")
+    }
+
+    func testInvalidColorIsRejectedAndIgnored() {
+        let (defaults, suite) = freshDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = CharacterChoiceStore(defaults: defaults)
+        XCTAssertFalse(store.setColor("gold", for: "pig"), "목록에 없는 색은 저장하지 않는다")
+        XCTAssertFalse(store.setColor("rose", for: "turtle"), "목록에 없는 캐릭터는 저장하지 않는다")
+        XCTAssertEqual(store.color(for: "pig"), "white")
+        // 옛 버전·손으로 넣은 잘못된 값이 있어도 기본색으로
+        defaults.set("gold", forKey: CharacterChoiceStore.colorKey(for: "deer"))
+        XCTAssertEqual(store.color(for: "deer"), "white")
+    }
+
+    func testCharacterSaveAndRestore() {
+        let (defaults, suite) = freshDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = CharacterChoiceStore(defaults: defaults)
+        XCTAssertEqual(store.characterID(), CharacterCatalog.defaultID)
+        store.setCharacterID("deer")
+        XCTAssertEqual(CharacterChoiceStore(defaults: defaults).characterID(), "deer")
+        // 그림이 없는(준비 중) 캐릭터가 저장돼 있으면 기본 캐릭터
+        store.setCharacterID("runner")
+        XCTAssertEqual(store.characterID(isUsable: { $0 != "runner" }), CharacterCatalog.defaultID)
+        XCTAssertEqual(store.characterID(isUsable: { _ in true }), "runner")
+        // 7라운드 id(turtle)가 남아 있으면 기본 캐릭터
+        defaults.set("turtle", forKey: CharacterChoiceStore.characterKey)
+        XCTAssertEqual(store.characterID(), CharacterCatalog.defaultID)
+    }
+
+    func testStoreKeysAreStable() {
+        // 키를 바꾸면 사용자가 고른 값이 사라진다. 11/29 판 키(selectedCharacterID)를 그대로 쓴다.
+        XCTAssertEqual(CharacterChoiceStore.characterKey, "selectedCharacterID")
+        XCTAssertEqual(CharacterChoiceStore.colorKey(for: "pig"), "bodyColor.pig")
     }
 
     // MARK: 속도 단계 경계 (0~9 쉼, 10~49 보통, 50~79 빠름, 80~ 최고)

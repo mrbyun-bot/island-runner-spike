@@ -10,6 +10,7 @@ import SwiftUI
 /// 손쉬운 사용 "동작 줄이기"가 켜져 있으면 정지 포즈 한 장.
 struct AppRunnerSprite: View {
     let art: String
+    var color: String = BodyColorCatalog.defaultID
     let tier: Int
     let size: CGFloat
     @State private var anchor = Date()
@@ -17,7 +18,8 @@ struct AppRunnerSprite: View {
 
     var body: some View {
         let plan = FrameSchedule.plan(tier: tier)
-        let assets = ArtSet.forTier(tier, art: art, large: size > SpikeConstants.compactSize)
+        let assets = ArtSet.forTier(tier, art: art, color: ArtFiles.resolvedColor(id: art, color: color),
+                                    large: size > SpikeConstants.compactSize)
         Group {
             if reduceMotion {
                 SpriteImage(name: assets.still, size: size)

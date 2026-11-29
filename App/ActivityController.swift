@@ -20,8 +20,11 @@ final class ActivityController: ObservableObject {
     /// iPhone 설정에서 실시간 현황(Live Activity)을 허용했는지
     var activitiesEnabled: Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
 
-    /// 떠 있는 활동의 그림 id (없으면 nil)
-    var currentArt: String? { current?.attributes.art }
+    /// 떠 있는 활동이 지금 그리는 그림 id (없으면 nil). 상태의 character, 비어 있으면 열 때의 art.
+    var currentArt: String? {
+        guard let activity = current else { return nil }
+        return activity.content.state.art(fallback: activity.attributes.art)
+    }
 
     func refresh() {
         let activity = current
@@ -35,7 +38,7 @@ final class ActivityController: ObservableObject {
         await endAll(updateStatus: false)
         let attributes = RunnerAttributes(art: art, mode: mode)
         let plan = FrameSchedule.plan(tier: state.speedTier)
-        SpikeLog.write("request_call", "tier=\(state.speedTier) art=\(art) mode=\(mode) metric=\(state.metric.rawValue) value=\(state.value) anchor=\(state.anchor.timeIntervalSince1970) timers=\(plan.timerTextCount)")
+        SpikeLog.write("request_call", "tier=\(state.speedTier) art=\(art) color=\(state.color) mode=\(mode) metric=\(state.metric.rawValue) value=\(state.value) anchor=\(state.anchor.timeIntervalSince1970) timers=\(plan.timerTextCount)")
         do {
             let activity = try Activity.request(attributes: attributes,
                                                 content: ActivityContent(state: state, staleDate: nil),
@@ -49,17 +52,18 @@ final class ActivityController: ObservableObject {
         refresh()
     }
 
-    /// 떠 있는 활동의 단계·값만 바꾼다. anchor 는 그대로 둔다(애니메이션 위상 유지).
-    func update(tier: Int, metric: MetricKind, value: Int?, measuredAt: Date) async {
+    /// 떠 있는 활동의 단계·값·캐릭터·색을 바꾼다. anchor 는 그대로 둔다(애니메이션 위상 유지).
+    func update(tier: Int, metric: MetricKind, value: Int?, measuredAt: Date, character: String, color: String) async {
         guard let activity = current else {
             refresh()
             return
         }
         let anchor = activity.content.state.anchor
         let state = RunnerAttributes.ContentState(speedTier: FrameSchedule.clampTier(tier), anchor: anchor,
-                                                  metric: metric, value: value ?? -1, measuredAt: measuredAt)
+                                                  metric: metric, value: value ?? -1, measuredAt: measuredAt,
+                                                  character: character, color: color)
         if state == activity.content.state { return }
-        SpikeLog.write("update_call", "id=\(activity.id) tier=\(state.speedTier) metric=\(metric.rawValue) value=\(state.value)")
+        SpikeLog.write("update_call", "id=\(activity.id) tier=\(state.speedTier) metric=\(metric.rawValue) value=\(state.value) art=\(character) color=\(color)")
         await activity.update(ActivityContent(state: state, staleDate: nil))
         SpikeLog.write("update_done", "id=\(activity.id) tier=\(state.speedTier)")
         status = "갱신 \(SpeedRule.name(state.speedTier))"

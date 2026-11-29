@@ -2,7 +2,9 @@
 // 상태 데이터는 4KB 한도(애플 문서)가 있으므로 작은 값만 넣는다.
 //
 // 무료 애플 계정(Personal Team)이라 App Group 을 쓸 수 없다. 그래서 앱과 확장은 UserDefaults 를 같이 못 보고,
-// 확장이 그리는 데 필요한 값(지표 종류·값·잰 시각)은 모두 이 ContentState 로 넘긴다.
+// 확장이 그리는 데 필요한 값(캐릭터·몸 색·지표 종류·값·잰 시각)은 모두 이 ContentState 로 넘긴다.
+// 캐릭터·색을 ContentState 에 두어서, 바꿀 때 활동을 끝내고 다시 열 필요 없이 update 한 번이면 된다
+// (다시 열면 아일랜드가 잠깐 빈다). 그림 파일은 앱·확장 번들 양쪽에 같은 이름으로 들어 있다.
 
 import ActivityKit
 import Foundation
@@ -20,17 +22,24 @@ public struct RunnerAttributes: ActivityAttributes {
         public var value: Int
         /// 값을 잰 시각. 앱이 뒤로 가면 더 재지 못하므로 화면에 "9:38 측정" 처럼 보인다.
         public var measuredAt: Date
+        /// 그릴 캐릭터 id(Shared/Characters.swift) 또는 시험용 "hamster"·"shape". 빈 문자열이면 attributes.art.
+        public var character: String
+        /// 몸 색 id(BodyColorCatalog). 시험용 그림에서는 쓰지 않는다.
+        public var color: String
 
-        public init(speedTier: Int, anchor: Date, metric: MetricKind = .cpu, value: Int = -1, measuredAt: Date = Date()) {
+        public init(speedTier: Int, anchor: Date, metric: MetricKind = .cpu, value: Int = -1, measuredAt: Date = Date(),
+                    character: String = "", color: String = BodyColorCatalog.defaultID) {
             self.speedTier = speedTier
             self.anchor = anchor
             self.metric = metric
             self.value = value
             self.measuredAt = measuredAt
+            self.character = character
+            self.color = color
         }
 
         enum CodingKeys: String, CodingKey {
-            case speedTier, anchor, metric, value, measuredAt
+            case speedTier, anchor, metric, value, measuredAt, character, color
         }
 
         /// 옛 형식(speedTier, anchor 둘뿐)도 읽는다. 앱을 새로 깔기 전 떠 있던 활동이 있어도 확장이 죽지 않게.
@@ -45,6 +54,10 @@ public struct RunnerAttributes: ActivityAttributes {
             value = rawValue ?? -1
             let rawMeasured: Date? = try? c.decodeIfPresent(Date.self, forKey: .measuredAt)
             measuredAt = rawMeasured ?? anchor
+            let rawCharacter: String? = try? c.decodeIfPresent(String.self, forKey: .character)
+            character = rawCharacter ?? ""
+            let rawColor: String? = try? c.decodeIfPresent(String.self, forKey: .color)
+            color = rawColor ?? BodyColorCatalog.defaultID
         }
 
         public func encode(to encoder: Encoder) throws {
@@ -54,6 +67,13 @@ public struct RunnerAttributes: ActivityAttributes {
             try c.encode(metric.rawValue, forKey: .metric)
             try c.encode(value, forKey: .value)
             try c.encode(measuredAt, forKey: .measuredAt)
+            try c.encode(character, forKey: .character)
+            try c.encode(color, forKey: .color)
+        }
+
+        /// 실제로 그릴 art. 상태에 캐릭터가 없으면(옛 형식) 활동을 열 때 정한 attributes.art.
+        public func art(fallback: String) -> String {
+            character.isEmpty ? fallback : character
         }
 
         /// 값을 모르면 nil
@@ -62,8 +82,8 @@ public struct RunnerAttributes: ActivityAttributes {
         public var endsAt: Date { anchor.addingTimeInterval(SpikeConstants.activityLifetime) }
     }
 
-    /// 캐릭터 id(Shared/Characters.swift) 또는 시험용 "hamster"(옛 임시 햄스터), "shape"(1색 도형 4장).
-    /// 정적 속성이라 바꾸려면 활동을 끝내고 새로 연다(ActivityController.start).
+    /// 활동을 열 때의 캐릭터 id 또는 시험용 "hamster"(옛 임시 햄스터), "shape"(1색 도형 4장).
+    /// 정적 속성이라 바뀌지 않는다. 지금 그리는 캐릭터는 ContentState.character 가 정한다(비어 있을 때만 이 값).
     public var art: String
     /// 표시 방식: "spritew"(기본, 넓은 틀 마스크 애니메이션), "sprite", "p0", "p0w", "still", "probe0"~"probe3"
     /// (전체 목록 SpikeConstants.modes, 뜻은 Shared/SpriteView.swift 머리말)

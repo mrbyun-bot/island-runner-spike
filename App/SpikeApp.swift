@@ -3,7 +3,8 @@
 // 실행 인자 (xcrun simctl launch <기기> com.islandrunner.spike.app <인자...>)
 //   -autostart            켜지자마자 Activity.request (있던 것은 끝내고 새로 엶). 단계는 -speedTier 로 고정된다.
 //   -speedTier N          0 쉼, 1 보통, 2 빠름, 3 최고(12fps)
-//   -art <id>             캐릭터 id(Shared/Characters.swift) 또는 시험용 hamster|shape (기본 turtle)
+//   -art <id>             캐릭터 id(Shared/Characters.swift) 또는 시험용 hamster|shape (기본 horse)
+//   -color <색id>         몸 색 id(BodyColorCatalog, 예: rose). 저장하지 않는다. 없으면 저장된 색
 //   -mode <방식>          spritew(기본)|sprite|p0|p0w|still|probe0|probe1|probe2|probe3 (SpikeConstants.modes)
 //   -reset                시작 전에 있던 활동을 모두 끝냄
 //   -calibrate [Hz]       교정 화면(두 색 교대, 기본 8Hz). G2 녹화 검증용
@@ -17,6 +18,7 @@ struct LaunchOptions {
     var speedTier = 1
     var art = ArtSet.defaultArt
     var mode = "spritew"
+    var color: String? = nil
     var reset = false
     var calibrateHz: Double? = nil
 
@@ -31,6 +33,7 @@ struct LaunchOptions {
         if let v = value(after: "-speedTier"), let n = Int(v) { o.speedTier = FrameSchedule.clampTier(n) }
         if let v = value(after: "-art"), ArtSet.allArts.contains(v) { o.art = v }
         if let v = value(after: "-mode"), SpikeConstants.modes.contains(v) { o.mode = v }
+        if let v = value(after: "-color"), BodyColorCatalog.info(v) != nil { o.color = v }
         if args.contains("-calibrate") {
             o.calibrateHz = value(after: "-calibrate").flatMap(Double.init) ?? 8
         }

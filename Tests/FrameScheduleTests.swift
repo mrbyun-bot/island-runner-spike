@@ -78,23 +78,28 @@ final class FrameScheduleTests: XCTestCase {
     func testCharacterArtsReturnAllNamesForBothSizes() {
         for character in CharacterCatalog.all {
             let id = character.id
-            for large in [false, true] {
-                let suffix = large ? "_L" : ""
-                for tier in 0..<FrameSchedule.tiers.count {
-                    let set = ArtSet.forTier(tier, art: id, large: large)
-                    XCTAssertNil(set.base, "\(id) 는 통그림이라 바탕이 없다")
-                    XCTAssertEqual(set.still, "\(id)_still\(suffix)")
-                    if FrameSchedule.plan(tier: tier).frameCount == 2 {
-                        XCTAssertEqual(set.frames, ["\(id)_rest_1\(suffix)", "\(id)_rest_2\(suffix)"])
-                    } else {
-                        XCTAssertEqual(set.frames, (1...4).map { "\(id)_run_\($0)\(suffix)" })
+            for color in ["white", "rose"] {
+                for large in [false, true] {
+                    let suffix = large ? "_L" : ""
+                    for tier in 0..<FrameSchedule.tiers.count {
+                        let set = ArtSet.forTier(tier, art: id, color: color, large: large)
+                        XCTAssertNil(set.base, "\(id) 는 통그림이라 바탕이 없다")
+                        XCTAssertEqual(set.still, "\(id)_\(color)_still\(suffix)")
+                        if FrameSchedule.plan(tier: tier).frameCount == 2 {
+                            XCTAssertEqual(set.frames, ["\(id)_\(color)_rest_1\(suffix)", "\(id)_\(color)_rest_2\(suffix)"])
+                        } else {
+                            XCTAssertEqual(set.frames, (1...4).map { "\(id)_\(color)_run_\($0)\(suffix)" })
+                        }
                     }
                 }
+                // run 4 + rest 2 + still 1 = 7장, 큰 것까지 14장. 캐릭터 목록이 말하는 파일과 같아야 한다.
+                let all = ArtSet.requiredNames(art: id, color: color)
+                XCTAssertEqual(all.count, 14, id)
+                XCTAssertEqual(all, Set(CharacterCatalog.fileNames(id: id, color: color)), id)
             }
-            // run 4 + rest 2 + still 1 = 7장, 큰 것까지 14장. 캐릭터 목록이 말하는 파일과 같아야 한다.
-            let all = ArtSet.requiredNames(art: id)
-            XCTAssertEqual(all.count, 14, id)
-            XCTAssertEqual(all, Set(CharacterCatalog.fileNames(id: id)), id)
+            // 색을 안 주면 흰색, 목록에 없는 색도 흰색
+            XCTAssertEqual(ArtSet.forTier(1, art: id).still, "\(id)_white_still")
+            XCTAssertEqual(ArtSet.forTier(1, art: id, color: "gold").still, "\(id)_white_still")
         }
     }
 
@@ -119,9 +124,12 @@ final class FrameScheduleTests: XCTestCase {
         XCTAssertEqual(ArtSet.forTier(2, art: "hamster").base, "hamsterold_bg")
         XCTAssertEqual(ArtSet.forTier(0, art: "hamster").frames, ["hamsterold_rest_1", "hamsterold_rest_2"])
         XCTAssertEqual(ArtSet.forTier(2, art: "shape", large: true).frames, ["shape_1", "shape_2", "shape_3", "shape_4"])
-        // 모르는 값(정리한 2라운드 hamster2·penguin 포함)은 shape 로
+        // 시험용 그림은 색을 무시한다
+        XCTAssertEqual(ArtSet.forTier(1, art: "shape", color: "rose").still, "shape_1")
+        // 모르는 값(정리한 2라운드 penguin, 7라운드 turtle 포함)은 shape 로
         XCTAssertEqual(ArtSet.forTier(1, art: "없는그림").still, "shape_1")
         XCTAssertEqual(ArtSet.forTier(1, art: "penguin").still, "shape_1")
+        XCTAssertEqual(ArtSet.forTier(1, art: "turtle").still, "shape_1")
         XCTAssertFalse(ArtSet.allArts.contains("hamster2"))
     }
 }

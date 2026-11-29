@@ -1,5 +1,6 @@
 // 앱의 두뇌: 1초마다 재고(앱이 앞에 있을 때만), 고른 지표로 단계를 정하고, 필요할 때만 Live Activity 를 갱신한다.
-// 고른 캐릭터·지표와 마지막 측정값은 UserDefaults 에 저장한다(앱 전용. 확장에는 ContentState 로만 넘긴다).
+// 고른 캐릭터·캐릭터별 몸 색·지표와 마지막 측정값은 UserDefaults 에 저장한다(앱 전용. 확장에는 ContentState 로만 넘긴다).
+// 캐릭터·색을 바꾸면 활동을 다시 열지 않고 ContentState(character, color)만 바로 갱신한다.
 //
 // Live Activity 갱신 규칙 (너무 잦으면 아일랜드가 다시 그려지며 깜빡일 수 있어 아낀다)
 //   단계가 바뀜                → 바로 (직전 전송 뒤 2초 이상)
@@ -47,16 +48,21 @@ final class RunnerModel: ObservableObject {
 
     // 사용자 설정(저장됨)
     @Published private(set) var selectedCharacterID: String
+    /// 고른 캐릭터의 몸 색 id(캐릭터마다 따로 저장, 기본 흰색)
+    @Published private(set) var selectedColorID: String
     @Published private(set) var basis: MetricKind
 
     // 개발자 시험(저장 안 함): 단계 고정, 시험용 그림, 표시 방식
     @Published private(set) var manualTier: Int? = nil
     @Published private(set) var devArt: String? = nil
+    /// 실행 인자 -color (저장 안 함)
+    @Published private(set) var devColor: String? = nil
     @Published private(set) var mode = "spritew"
 
     let activity: ActivityController
 
     private let defaults = UserDefaults.standard
+    private let choices = CharacterChoiceStore(defaults: .standard)
     private var loop: Task<Void, Never>?
     private var lastTicks: CPUTicks?
     private var lastSentAt: Date?
@@ -64,7 +70,6 @@ final class RunnerModel: ObservableObject {
     private var lastSentValue: Int?
 
     private enum Key {
-        static let character = "selectedCharacterID"
         static let basis = "metricBasis"
         static let wantsRunning = "wantsActivityRunning"
         static let startedAt = "activityStartedAt"
@@ -76,9 +81,12 @@ final class RunnerModel: ObservableObject {
     init() {
         let activity = ActivityController()
         self.activity = activity
-        let savedCharacter = UserDefaults.standard.string(forKey: Key.character) ?? ""
-        selectedCharacterID = CharacterCatalog.info(savedCharacter)?.isFree == true
-            ? savedCharacter : CharacterCatalog.defaultID
+        // 저장된 캐릭터가 목록에 없거나(7라운드 turtle 등) 그림이 아직 없으면(준비 중) 기본 캐릭터
+        // self.choices 는 모든 저장 속성이 정해지기 전이라 못 읽으므로 같은 것을 지역 상수로 만든다.
+        let store = CharacterChoiceStore(defaults: .standard)
+        let character = store.characterID(isUsable: { ArtFiles.isAvailable($0) })
+        selectedCharacterID = character
+        selectedColorID = ArtFiles.resolvedColor(id: character, color: store.color(for: character))
         let savedBasis = UserDefaults.standard.string(forKey: Key.basis) ?? ""
         basis = MetricKind(rawValue: savedBasis) ?? .cpu
         activity.refresh()
@@ -88,6 +96,17 @@ final class RunnerModel: ObservableObject {
 
     /// Live Activity·미리보기에 쓰는 그림 id
     var effectiveArt: String { devArt ?? selectedCharacterID }
+
+    /// Live Activity·미리보기에 쓰는 몸 색 id(시험용 hamster·shape 이면 의미 없음)
+    var effectiveColor: String {
+        guard let art = devArt else { return devColor ?? selectedColorID }
+        return devColor ?? savedColor(for: art)
+    }
+
+    /// 캐릭터 탭에서 이 캐릭터의 색 점에 표시할 색(고른 캐릭터가 아니어도 저장된 색)
+    func savedColor(for id: String) -> String {
+        ArtFiles.resolvedColor(id: id, color: choices.color(for: id))
+    }
 
     var selectedCharacter: CharacterInfo {
         CharacterCatalog.info(selectedCharacterID) ?? CharacterCatalog.all[0]
@@ -199,12 +218,14 @@ final class RunnerModel: ObservableObject {
         lastSentAt = now
         lastSentTier = tier
         lastSentValue = value
-        await activity.update(tier: tier, metric: basis, value: value, measuredAt: snapshot.at)
+        await activity.update(tier: tier, metric: basis, value: value, measuredAt: snapshot.at,
+                              character: effectiveArt, color: effectiveColor)
     }
 
     private func currentState(anchor: Date) -> RunnerAttributes.ContentState {
         RunnerAttributes.ContentState(speedTier: tier, anchor: anchor, metric: basis,
-                                      value: basisValue ?? -1, measuredAt: snapshot.at)
+                                      value: basisValue ?? -1, measuredAt: snapshot.at,
+                                      character: effectiveArt, color: effectiveColor)
     }
 
     /// [아일랜드에서 시작]
@@ -250,15 +271,25 @@ final class RunnerModel: ObservableObject {
 
     // MARK: - 설정 바꾸기
 
-    /// 무료(또는 산) 캐릭터 고르기. 아일랜드가 떠 있으면 새 캐릭터로 끝내고 다시 연다.
+    /// 무료(또는 산) 캐릭터 고르기. 그림이 없는(준비 중) 캐릭터는 고를 수 없다.
+    /// 아일랜드가 떠 있으면 ContentState 만 갱신한다(다시 열지 않음).
     func selectCharacter(_ id: String) async {
-        guard let info = CharacterCatalog.info(id), info.isFree else { return }
+        guard let info = CharacterCatalog.info(id), info.isFree, ArtFiles.isAvailable(id) else { return }
         selectedCharacterID = id
-        defaults.set(id, forKey: Key.character)
+        selectedColorID = savedColor(for: id)
+        choices.setCharacterID(id)
         devArt = nil
-        if activity.current != nil, activity.currentArt != id {
-            await startActivity()
-        }
+        devColor = nil
+        await pushToActivity(force: true)
+    }
+
+    /// 고른 캐릭터의 몸 색 바꾸기. 그 색 그림이 없으면 무시. 캐릭터마다 따로 저장한다.
+    func selectColor(_ color: String) async {
+        guard color != selectedColorID, ArtFiles.isAvailable(selectedCharacterID, color: color) else { return }
+        guard choices.setColor(color, for: selectedCharacterID) else { return }
+        selectedColorID = color
+        devColor = nil
+        await pushToActivity(force: true)
     }
 
     func setBasis(_ metric: MetricKind) async {
@@ -279,12 +310,10 @@ final class RunnerModel: ObservableObject {
         await pushToActivity(force: true)
     }
 
-    /// 시험용 그림(hamster, shape)이나 nil(고른 캐릭터). 아일랜드가 떠 있으면 다시 연다.
+    /// 시험용 그림(hamster, shape)이나 nil(고른 캐릭터). 아일랜드가 떠 있으면 ContentState 만 갱신한다.
     func setDevArt(_ art: String?) async {
         devArt = art
-        if activity.current != nil, activity.currentArt != effectiveArt {
-            await startActivity()
-        }
+        await pushToActivity(force: true)
     }
 
     func setMode(_ value: String) async {
@@ -298,6 +327,7 @@ final class RunnerModel: ObservableObject {
     /// 실행 인자 -autostart (클라우드 맥 촬영용). 단계는 고정으로 둔다.
     func autostart(options: LaunchOptions) async {
         mode = options.mode
+        devColor = options.color
         manualTier = options.speedTier
         tier = options.speedTier
         if CharacterCatalog.info(options.art) == nil {

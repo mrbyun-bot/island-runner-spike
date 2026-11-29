@@ -2,6 +2,8 @@
 // (위젯이 여러 개면 아일랜드가 안 뜬다는 보고를 피하려는 결정 문서 L1).
 //
 // 확장은 앱의 UserDefaults 를 못 본다(무료 계정이라 App Group 없음). 그리는 값은 모두 context.state 에서 온다.
+// 캐릭터·몸 색도 state.character·state.color 에서 온다. 그림 파일은 확장 번들에도 같은 이름으로 들어 있다
+// ({id}_{색id}_{포즈}[_L]@3x.png, project.yml). 그 색 파일이 없으면 ArtFiles.resolvedColor 가 있는 색으로 그린다.
 // 축소 왼쪽 캐릭터(sprite, 넓은 틀 + 오른쪽 정렬 마스크 타이머)는 깜빡임 조사 중이라 구조를 바꾸지 않았다.
 // 디자인: design-round1 브랜치 design/spec-for-dev.md 4절, screens/island-expanded.png, lockscreen-live-activity.png
 
@@ -48,9 +50,10 @@ struct RunnerLiveActivity: Widget {
                         size: CGFloat = SpikeConstants.compactSize) -> some View {
         let plan = FrameSchedule.plan(tier: context.state.speedTier)
         _ = WidgetLog.startupCheck
-        WidgetLog.write("render", "\(place) tier=\(plan.tier) timers=\(plan.timerTextCount) art=\(context.attributes.art) mode=\(context.attributes.mode) value=\(context.state.value) anchor=\(context.state.anchor.timeIntervalSince1970)")
+        let art = context.state.art(fallback: context.attributes.art)
+        WidgetLog.write("render", "\(place) tier=\(plan.tier) timers=\(plan.timerTextCount) art=\(art) color=\(context.state.color) mode=\(context.attributes.mode) value=\(context.state.value) anchor=\(context.state.anchor.timeIntervalSince1970)")
         return RunnerSprite(tier: context.state.speedTier, anchor: context.state.anchor,
-                            art: context.attributes.art, mode: context.attributes.mode,
+                            art: art, color: context.state.color, mode: context.attributes.mode,
                             size: size)
     }
 }
@@ -152,8 +155,8 @@ struct LockScreenView: View {
         let state = context.state
         HStack(alignment: .center, spacing: 14) {
             RunnerSprite(tier: state.speedTier, anchor: state.anchor,
-                         art: context.attributes.art, mode: context.attributes.mode,
-                         size: SpikeConstants.largeSize)
+                         art: state.art(fallback: context.attributes.art), color: state.color,
+                         mode: context.attributes.mode, size: SpikeConstants.largeSize)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 0) {
                     Text("\(state.metric.title) 기준 · ")

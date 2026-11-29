@@ -45,7 +45,7 @@ enum WidgetLog {
         let fonts = [SpikeConstants.evenFont, SpikeConstants.oddFont]
             .map { "\($0)=\(UIFont(name: $0, size: 36) != nil)" }
             .joined(separator: " ")
-        let images = ["shape_1", "turtle_still", "turtle_run_1_L"]
+        let images = ["shape_1", "horse_white_still", "horse_white_run_1_L", "runner_white_still"]
             .map { "\($0)=\(UIImage(named: $0, in: .main, with: nil) != nil)" }
             .joined(separator: " ")
         write("ext_start", "\(fonts) \(images) bundle=\(Bundle.main.bundleURL.lastPathComponent) home=\(NSHomeDirectory())")

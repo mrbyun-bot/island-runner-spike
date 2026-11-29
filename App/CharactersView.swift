@@ -1,6 +1,8 @@
-// 캐릭터 탭: 위 미리보기 무대(쉼·보통·빠름) + 아래 칸(기본 무료 3종 / 동물 팩 / 탈것·사물 팩).
+// 캐릭터 탭: 위 미리보기 무대(쉼·보통·빠름 + 몸 색 9개) + 아래 칸(팩별, 캐릭터가 없는 팩은 숨김).
 // 디자인: design-round1 브랜치 design/spec-for-dev.md 2절, components.md 2·3·10절, screens/characters-dark.png
+// 몸 색 줄은 스펙에 없어 같은 방향(검정 무대 안, 뼈색 글자, 선택은 주황 고리)으로 더했다.
 // MVP 라 구매는 없다. 잠긴 칸은 미리보기만 되고, 팩 시트의 구매 버튼은 꺼진 자리만 있다.
+// 그림 파일이 아직 없는 캐릭터(ArtFiles.isAvailable == false, 예: 16라운드 전 사람)는 "준비 중" 칸으로 보이고 누를 수 없다.
 
 import SwiftUI
 
@@ -20,13 +22,20 @@ struct CharactersView: View {
         previewID.flatMap { CharacterCatalog.info($0) } ?? model.selectedCharacter
     }
 
+    /// 무대에 보일 몸 색. 고른 캐릭터면 지금 색, 미리보기 중이면 그 캐릭터에 저장된 색.
+    private var shownColor: String {
+        shown.id == model.selectedCharacterID ? model.selectedColorID : model.savedColor(for: shown.id)
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 PreviewStage(character: shown,
+                             color: shownColor,
                              isSelected: shown.id == model.selectedCharacterID,
                              tier: previewTier ?? min(model.tier, 2),
                              onTier: { previewTier = $0 },
+                             onColor: { color in Task { await model.selectColor(color) } },
                              onChoose: { choose(shown) },
                              onOpenPack: { sheetPack = shown.pack })
 
@@ -43,6 +52,7 @@ struct CharactersView: View {
         .navigationTitle("캐릭터")
         .navigationBarTitleDisplayMode(.large)
         .sensoryFeedback(.selection, trigger: model.selectedCharacterID)
+        .sensoryFeedback(.selection, trigger: model.selectedColorID)
         .sheet(item: $sheetPack) { pack in
             PackSheet(pack: pack)
                 .presentationDetents([.medium, .large])
@@ -58,13 +68,32 @@ struct CharactersView: View {
     @ViewBuilder
     private func packSection(_ pack: PackID) -> some View {
         let characters = CharacterCatalog.characters(in: pack)
+        if !characters.isEmpty {
+            packHeader(pack, count: characters.count)
+            LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
+                ForEach(characters) { character in
+                    let ready = ArtFiles.isAvailable(character.id)
+                    CharacterTile(character: character,
+                                  color: model.savedColor(for: character.id),
+                                  isSelected: character.id == model.selectedCharacterID,
+                                  isPreviewing: previewID == character.id && !character.isFree,
+                                  isLocked: !character.isFree,
+                                  isReady: ready)
+                        .onTapGesture { tap(character) }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func packHeader(_ pack: PackID, count: Int) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(pack.title)
                 .font(.headline)
                 .foregroundStyle(IR.text1)
             Spacer()
             if pack == .free {
-                Text("무료 \(characters.count)종")
+                Text("무료 \(count)종")
                     .font(.footnote)
                     .foregroundStyle(IR.text2)
             } else {
@@ -72,7 +101,7 @@ struct CharactersView: View {
                     sheetPack = pack
                 } label: {
                     HStack(spacing: 4) {
-                        Text("\(characters.count)종 보기")
+                        Text("\(count)종 보기")
                         Image(systemName: "chevron.right")
                     }
                     .font(.subheadline.weight(.semibold))
@@ -85,19 +114,11 @@ struct CharactersView: View {
         }
         .padding(.top, 20)
         .padding(.bottom, 8)
-
-        LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
-            ForEach(characters) { character in
-                CharacterTile(character: character,
-                              isSelected: character.id == model.selectedCharacterID,
-                              isPreviewing: previewID == character.id && !character.isFree,
-                              isLocked: !character.isFree)
-                    .onTapGesture { tap(character) }
-            }
-        }
     }
 
     private func tap(_ character: CharacterInfo) {
+        // 그림이 아직 없는 캐릭터는 미리보기도 고르기도 안 된다
+        guard ArtFiles.isAvailable(character.id) else { return }
         previewID = character.id
         if character.isFree {
             choose(character)
@@ -114,16 +135,18 @@ struct CharactersView: View {
 
 struct PreviewStage: View {
     let character: CharacterInfo
+    let color: String
     let isSelected: Bool
     let tier: Int
     let onTier: (Int) -> Void
+    let onColor: (String) -> Void
     let onChoose: () -> Void
     let onOpenPack: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 16) {
-                AppRunnerSprite(art: character.id, tier: tier, size: 116)
+                AppRunnerSprite(art: character.id, color: color, tier: tier, size: 116)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(character.name)
                         .font(.title2.weight(.bold))
@@ -137,13 +160,17 @@ struct PreviewStage: View {
                         .padding(.top, 4)
                 }
             }
+            // 몸 색은 고른 캐릭터에만 바꿀 수 있다(잠긴 캐릭터 미리보기 중에는 숨김)
+            if isSelected {
+                BodyColorPicker(characterID: character.id, selected: color, onSelect: onColor)
+            }
             HStack(spacing: 8) {
                 Text("아일랜드에서는")
                     .font(.footnote)
                     .foregroundStyle(IR.stageText2)
                 // 축소 아일랜드 실제 크기 흉내: 캐릭터 36pt(그림 108px 그대로)
                 HStack {
-                    AppRunnerSprite(art: character.id, tier: tier, size: SpikeConstants.compactSize)
+                    AppRunnerSprite(art: character.id, color: color, tier: tier, size: SpikeConstants.compactSize)
                     Spacer()
                 }
                 .padding(.horizontal, 10)
@@ -205,22 +232,92 @@ struct SpeedPicker: View {
     }
 }
 
+/// 몸 색 9개: 제목 줄("몸 색 · 흰색") + 색 점 한 줄. 색만으로 구분하지 않도록 고른 색 이름을 글자로도 보인다.
+/// 점은 지름 24pt, 누르는 곳은 칸 폭 × 44pt(9칸이라 393pt 기기에서 폭 약 40pt).
+/// 그 색 그림이 번들에 없으면 흐리게 보이고 누를 수 없다.
+struct BodyColorPicker: View {
+    let characterID: String
+    let selected: String
+    let onSelect: (String) -> Void
+
+    var body: some View {
+        let available = ArtFiles.availableColors(for: characterID)
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 6) {
+                Text("몸 색")
+                    .foregroundStyle(IR.stageText2)
+                Text(BodyColorCatalog.info(selected)?.name ?? "")
+                    .fontWeight(.semibold)
+                    .foregroundStyle(IR.stageText)
+            }
+            .font(.footnote)
+            HStack(spacing: 0) {
+                ForEach(BodyColorCatalog.all) { color in
+                    let isOn = color.id == selected
+                    let canUse = available.contains(color.id)
+                    Button {
+                        onSelect(color.id)
+                    } label: {
+                        ColorDot(hex: color.hex, isOn: isOn)
+                            .opacity(canUse ? 1 : 0.25)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!canUse)
+                    .accessibilityLabel(canUse ? color.name : "\(color.name), 준비 중")
+                    .accessibilityAddTraits(isOn ? .isSelected : [])
+                }
+            }
+        }
+    }
+}
+
+/// 색 점 하나. 고른 색은 바깥에 주황 고리(2pt, 점과 3pt 띄움).
+struct ColorDot: View {
+    let hex: UInt32
+    let isOn: Bool
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .strokeBorder(isOn ? IR.accent : Color.clear, lineWidth: 2)
+                .frame(width: 34, height: 34)
+            Circle()
+                .fill(Color(uiColor: IR.hex(hex)))
+                .frame(width: 24, height: 24)
+        }
+    }
+}
+
 // MARK: - 캐릭터 칸
 
 struct CharacterTile: View {
     let character: CharacterInfo
+    /// 칸 그림의 몸 색(그 캐릭터에 저장된 색)
+    let color: String
     let isSelected: Bool
     let isPreviewing: Bool
     let isLocked: Bool
+    /// 그림 파일이 번들에 있는지. false 면 "준비 중"
+    let isReady: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             ZStack(alignment: .topTrailing) {
                 ZStack {
                     IR.stage
-                    // 칸 안 그림은 정지 포즈(칸 10개가 한꺼번에 움직이면 산만하다)
-                    SpriteImage(name: CharacterCatalog.fileName(id: character.id, pose: "still", large: true), size: 72)
-                        .opacity(isLocked && !isPreviewing ? 0.45 : 1)
+                    if isReady {
+                        // 칸 안 그림은 정지 포즈(칸 여러 개가 한꺼번에 움직이면 산만하다)
+                        SpriteImage(name: CharacterCatalog.fileName(id: character.id, color: color,
+                                                                    pose: "still", large: true),
+                                    size: 72)
+                            .opacity(isLocked && !isPreviewing ? 0.45 : 1)
+                    } else {
+                        Text("준비 중")
+                            .font(.footnote)
+                            .foregroundStyle(IR.stageText3)
+                    }
                 }
                 .aspectRatio(1, contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -231,7 +328,7 @@ struct CharacterTile: View {
             }
             Text(character.name)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(IR.text1)
+                .foregroundStyle(isReady ? IR.text1 : IR.text3)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Text(stateText)
@@ -241,16 +338,23 @@ struct CharacterTile: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(traits)
+    }
+
+    private var traits: AccessibilityTraits {
+        if !isReady { return [] }
+        return isSelected ? [.isButton, .isSelected] : [.isButton]
     }
 
     private var stateText: String {
+        if !isReady { return "그림 준비 중" }
         if isSelected { return "사용 중" }
         if isPreviewing { return "미리보는 중" }
         return isLocked ? "팩에 포함" : "무료"
     }
 
     private var accessibilityText: String {
+        if !isReady { return "\(character.name), 준비 중. 아직 고를 수 없음" }
         if isSelected { return "\(character.name), 사용 중" }
         if isLocked { return "\(character.name), \(character.pack.title), 잠김. 누르면 미리보기" }
         return character.name
@@ -321,7 +425,11 @@ struct PackSheet: View {
                     VStack(spacing: 4) {
                         ZStack {
                             IR.stage
-                            SpriteImage(name: CharacterCatalog.fileName(id: character.id, pose: "still", large: true),
+                            SpriteImage(name: CharacterCatalog.fileName(
+                                            id: character.id,
+                                            color: ArtFiles.resolvedColor(id: character.id,
+                                                                          color: CharacterCatalog.defaultColor(for: character.id)),
+                                            pose: "still", large: true),
                                         size: 44)
                         }
                         .aspectRatio(1, contentMode: .fit)
