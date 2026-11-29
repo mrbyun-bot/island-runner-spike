@@ -32,9 +32,10 @@ final class CharacterAndSpeedTests: XCTestCase {
             XCTAssertFalse(color.name.isEmpty)
             XCTAssertLessThanOrEqual(color.hex, 0xFFFFFF)
         }
-        // 지금은 모두 흰색 기본(동물별 기본색은 사용자 미확정)
+        // 기본색(사용자 확정 2026-11-30): 치타 캐러멜, 돼지 장미, 나머지 흰색
+        let expected = ["horse": "white", "cheetah": "caramel", "pig": "rose", "deer": "white", "runner": "white"]
         for character in CharacterCatalog.all {
-            XCTAssertEqual(CharacterCatalog.defaultColor(for: character.id), "white", character.id)
+            XCTAssertEqual(CharacterCatalog.defaultColor(for: character.id), expected[character.id], character.id)
         }
         XCTAssertEqual(CharacterCatalog.defaultColor(for: "없는캐릭터"), "white")
     }

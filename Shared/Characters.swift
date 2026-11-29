@@ -88,13 +88,12 @@ public struct CharacterInfo: Identifiable, Hashable {
 public enum CharacterCatalog {
     /// 화면에 보이는 순서 그대로 (사용자 확정 11/30: 말·치타·돼지·사슴·사람).
     /// 팩 구분은 아직 정하지 않아 모두 기본(무료)으로 둔다. 팩이 정해지면 pack 만 고친다.
-    /// 기본색: 모두 흰색. 동물별 기본색 제안(치타 caramel, 돼지 rose)은 사용자 미확정이라 넣지 않았다.
-    /// 확정되면 그 줄의 defaultColor 만 바꾼다.
+    /// 기본색(사용자 확정 2026-11-30): 치타 캐러멜, 돼지 장미, 나머지 흰색.
     /// runner(사람)는 그림이 16라운드에서 나온다. 파일이 없으면 캐릭터 탭에 "준비 중"으로 보인다(ArtFiles).
     public static let all: [CharacterInfo] = [
         CharacterInfo(id: "horse", name: "말", pack: .free, defaultColor: "white"),
-        CharacterInfo(id: "cheetah", name: "치타", pack: .free, defaultColor: "white"),
-        CharacterInfo(id: "pig", name: "돼지", pack: .free, defaultColor: "white"),
+        CharacterInfo(id: "cheetah", name: "치타", pack: .free, defaultColor: "caramel"),
+        CharacterInfo(id: "pig", name: "돼지", pack: .free, defaultColor: "rose"),
         CharacterInfo(id: "deer", name: "사슴", pack: .free, defaultColor: "white"),
         CharacterInfo(id: "runner", name: "사람", pack: .free, defaultColor: "white"),
     ]
