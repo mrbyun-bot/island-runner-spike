@@ -8,10 +8,10 @@ final class CharacterAndSpeedTests: XCTestCase {
 
     func testFiveCharactersWithUniqueIDs() {
         let ids = CharacterCatalog.all.map { $0.id }
-        XCTAssertEqual(ids, ["horse", "cheetah", "pig", "deer", "runnerm", "runnerf"])
+        XCTAssertEqual(ids, ["ecg", "stick", "horse", "cheetah", "pig", "deer", "runnerm", "runnerf"])
         XCTAssertEqual(Set(ids).count, ids.count, "id 중복")
         XCTAssertEqual(CharacterCatalog.info(CharacterCatalog.defaultID)?.isFree, true, "기본 캐릭터는 무료여야 한다")
-        XCTAssertEqual(CharacterCatalog.defaultID, "horse")
+        XCTAssertEqual(CharacterCatalog.defaultID, "ecg")
         for character in CharacterCatalog.all {
             XCTAssertFalse(character.name.isEmpty)
             XCTAssertEqual(character.isFree, character.pack == .free)
@@ -33,7 +33,7 @@ final class CharacterAndSpeedTests: XCTestCase {
             XCTAssertLessThanOrEqual(color.hex, 0xFFFFFF)
         }
         // 기본색(사용자 확정 2026-11-30): 치타 캐러멜, 돼지 장미, 나머지 흰색
-        let expected = ["horse": "white", "cheetah": "caramel", "pig": "rose", "deer": "white", "runnerm": "sky", "runnerf": "sky"]
+        let expected = ["ecg": "mint", "stick": "white", "horse": "white", "cheetah": "caramel", "pig": "rose", "deer": "white", "runnerm": "sky", "runnerf": "sky"]
         for character in CharacterCatalog.all {
             XCTAssertEqual(CharacterCatalog.defaultColor(for: character.id), expected[character.id], character.id)
         }
