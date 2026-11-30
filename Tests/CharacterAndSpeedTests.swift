@@ -8,10 +8,10 @@ final class CharacterAndSpeedTests: XCTestCase {
 
     func testFiveCharactersWithUniqueIDs() {
         let ids = CharacterCatalog.all.map { $0.id }
-        XCTAssertEqual(ids, ["horse", "cheetah", "pig", "deer", "runner"])
+        XCTAssertEqual(ids, ["horse", "cheetah", "pig", "deer", "runnerm", "runnerf"])
         XCTAssertEqual(Set(ids).count, ids.count, "id 중복")
         XCTAssertEqual(CharacterCatalog.info(CharacterCatalog.defaultID)?.isFree, true, "기본 캐릭터는 무료여야 한다")
-        XCTAssertNotEqual(CharacterCatalog.defaultID, "runner", "그림이 아직 없는 캐릭터를 기본으로 두지 않는다")
+        XCTAssertEqual(CharacterCatalog.defaultID, "horse")
         for character in CharacterCatalog.all {
             XCTAssertFalse(character.name.isEmpty)
             XCTAssertEqual(character.isFree, character.pack == .free)
@@ -33,7 +33,7 @@ final class CharacterAndSpeedTests: XCTestCase {
             XCTAssertLessThanOrEqual(color.hex, 0xFFFFFF)
         }
         // 기본색(사용자 확정 2026-11-30): 치타 캐러멜, 돼지 장미, 나머지 흰색
-        let expected = ["horse": "white", "cheetah": "caramel", "pig": "rose", "deer": "white", "runner": "white"]
+        let expected = ["horse": "white", "cheetah": "caramel", "pig": "rose", "deer": "white", "runnerm": "sky", "runnerf": "sky"]
         for character in CharacterCatalog.all {
             XCTAssertEqual(CharacterCatalog.defaultColor(for: character.id), expected[character.id], character.id)
         }
@@ -118,9 +118,9 @@ final class CharacterAndSpeedTests: XCTestCase {
         store.setCharacterID("deer")
         XCTAssertEqual(CharacterChoiceStore(defaults: defaults).characterID(), "deer")
         // 그림이 없는(준비 중) 캐릭터가 저장돼 있으면 기본 캐릭터
-        store.setCharacterID("runner")
-        XCTAssertEqual(store.characterID(isUsable: { $0 != "runner" }), CharacterCatalog.defaultID)
-        XCTAssertEqual(store.characterID(isUsable: { _ in true }), "runner")
+        store.setCharacterID("runnerf")
+        XCTAssertEqual(store.characterID(isUsable: { $0 != "runnerf" }), CharacterCatalog.defaultID)
+        XCTAssertEqual(store.characterID(isUsable: { _ in true }), "runnerf")
         // 7라운드 id(turtle)가 남아 있으면 기본 캐릭터
         defaults.set("turtle", forKey: CharacterChoiceStore.characterKey)
         XCTAssertEqual(store.characterID(), CharacterCatalog.defaultID)

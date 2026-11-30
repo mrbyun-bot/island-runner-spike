@@ -89,13 +89,14 @@ public enum CharacterCatalog {
     /// 화면에 보이는 순서 그대로 (사용자 확정 11/30: 말·치타·돼지·사슴·사람).
     /// 팩 구분은 아직 정하지 않아 모두 기본(무료)으로 둔다. 팩이 정해지면 pack 만 고친다.
     /// 기본색(사용자 확정 2026-11-30): 치타 캐러멜, 돼지 장미, 나머지 흰색.
-    /// runner(사람)는 그림이 16라운드에서 나온다. 파일이 없으면 캐릭터 탭에 "준비 중"으로 보인다(ArtFiles).
+    /// 사람은 남자(runnerm)·여자(runnerf). 색 id 9개를 옷 조합으로 쓴다(art/round19/colorways/runner_outfits.json).
     public static let all: [CharacterInfo] = [
         CharacterInfo(id: "horse", name: "말", pack: .free, defaultColor: "white"),
         CharacterInfo(id: "cheetah", name: "치타", pack: .free, defaultColor: "caramel"),
         CharacterInfo(id: "pig", name: "돼지", pack: .free, defaultColor: "rose"),
         CharacterInfo(id: "deer", name: "사슴", pack: .free, defaultColor: "white"),
-        CharacterInfo(id: "runner", name: "사람", pack: .free, defaultColor: "white"),
+        CharacterInfo(id: "runnerm", name: "남자", pack: .free, defaultColor: "sky"),
+        CharacterInfo(id: "runnerf", name: "여자", pack: .free, defaultColor: "sky"),
     ]
 
     /// 처음 켰을 때 고른 캐릭터. 무료이고 그림이 있어야 한다(테스트·check_art_files.py 가 확인).
