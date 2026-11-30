@@ -1,0 +1,72 @@
+{
+ "note": "사람(runner_m, runner_f) 전용. 앱 색 id 를 옷 조합으로 해석. 피부·머리카락은 모든 조합 공통.",
+ "skin": "#E09A7E",
+ "hair": "#5A3A2C",
+ "far_multiplier": 0.72,
+ "default": "sky",
+ "outfits": [
+  {
+   "id": "white",
+   "top": "#F4F1EC",
+   "bottom": "#3D5296",
+   "shoe": "#E8664F",
+   "name": "흰 상의 + 남색 반바지 + 산호 신발"
+  },
+  {
+   "id": "milktea",
+   "top": "#E6CDB4",
+   "bottom": "#3F8580",
+   "shoe": "#F4F1EC",
+   "name": "밀크티 상의 + 청록 반바지 + 흰 신발"
+  },
+  {
+   "id": "stone",
+   "top": "#B9B1A8",
+   "bottom": "#50505E",
+   "shoe": "#F2C14E",
+   "name": "돌회색 상의 + 먹색 반바지 + 노랑 신발"
+  },
+  {
+   "id": "caramel",
+   "top": "#B5703E",
+   "bottom": "#3A4A80",
+   "shoe": "#F4F1EC",
+   "name": "캐러멜 상의 + 남색 반바지 + 흰 신발"
+  },
+  {
+   "id": "mugwort",
+   "top": "#A6BF8E",
+   "bottom": "#4F5C7A",
+   "shoe": "#F4F1EC",
+   "name": "쑥색 상의 + 회청 반바지 + 흰 신발"
+  },
+  {
+   "id": "mint",
+   "top": "#8FD9BE",
+   "bottom": "#3D5296",
+   "shoe": "#E8664F",
+   "name": "민트 상의 + 남색 반바지 + 산호 신발"
+  },
+  {
+   "id": "sky",
+   "top": "#A9D7FF",
+   "bottom": "#34478A",
+   "shoe": "#F4F1EC",
+   "name": "하늘 상의 + 남색 반바지 + 흰 신발"
+  },
+  {
+   "id": "lavender",
+   "top": "#BDB4E8",
+   "bottom": "#504785",
+   "shoe": "#F2C14E",
+   "name": "라벤더 상의 + 보라남색 반바지 + 노랑 신발"
+  },
+  {
+   "id": "rose",
+   "top": "#E9A9B8",
+   "bottom": "#55505F",
+   "shoe": "#F4F1EC",
+   "name": "장미 상의 + 먹색 반바지 + 흰 신발"
+  }
+ ]
+}
