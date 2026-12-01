@@ -102,7 +102,7 @@ def plane(frame,rest=False):
 # ---------- 6 Stick runner ----------
 def stick(frame,rest=False):
     col='#F4F1EC'; W=7
-    LT,LS,LU,LF=14,14,9,9
+    LT,LS,LU,LF=14,14,12.5,12
     def fk(o,a,L): return (o[0]+L*math.sin(math.radians(a)),o[1]+L*math.cos(math.radians(a)))
     if not rest:
         hip=(48,58); lean=14; dy=[0,-4,0,-4][frame]
