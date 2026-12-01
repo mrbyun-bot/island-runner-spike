@@ -11,14 +11,15 @@
 //   https://github.com/brycebostwick/WidgetAnimation
 //
 // 시간 기호
-//   w = 지금 - anchor (초). 모든 창은 2초 주기 v = w mod 2 위에서 정의한다.
-//   offset o 인 타이머가 보여 주는 값 S = floor(w - o) (+ 짝수 상수).
-//   Even(o): S 가 짝수  <=>  (w - o) mod 2 ∈ [0, 1)
-//   Odd(o) : S 가 홀수  <=>  (w - o) mod 2 ∈ [1, 2)
-//   구간 [a, b) (0 < b - a < 1)  = Even(a) ∧ Odd(b)
-//   구간 [a, a + 1)              = Even(a)
-// 쉼·보통·빠름·최고의 한 바퀴(2.0 / 1.0 / 0.5 / 0.333초)는 모두 2초를 나누므로
-// 2초 주기 하나로 네 단계를 모두 표현할 수 있다.
+//   w = 지금 - anchor (초). 단계마다 주기 P(초)가 있고 모든 창은 v = w mod P 위에서 정의한다.
+//   offset o 인 타이머가 보여 주는 값 S = floor(w - o) + 60 (leadSeconds, 모든 P 의 배수).
+//   R_r(o): S mod P == r  <=>  (w - o) mod P ∈ [r, r + 1)
+//     P = 2: R_0 = Even(IRMaskEven), R_1 = Odd(IRMaskOdd)  — 11/27 부터 쓰던 짝홀 폰트
+//     P = 3: R_0/R_1/R_2 = IRMask3R0/R1/R2                 — 12/1 추가, 초 두 자리를 합자로 읽는 폰트
+//   구간 [a, b) (0 < b - a < 1)  = R_0(a) ∧ R_(P-1)(b)   ([a, a+1) ∩ [b-1, b) = [a, b))
+//   구간 [a, a + 1)              = R_0(a)
+// 주기 P 는 한 바퀴가 P 를 나누도록 고른다. 쉼·걷기·보통·빠름(2.0 / 2.0 / 1.0 / 0.5초)은 P = 2,
+// 느림(1.5초)은 2초를 나누지 않아(2초 주기이면서 1.5초 주기면 0.5초 주기가 된다) P = 3.
 //
 // 같은 계산을 tools/schedule.py 가 파이썬으로 한다. 둘을 고치면 같이 고친다.
 
@@ -29,11 +30,28 @@ public enum MaskParity: String, Codable, Equatable {
     case odd    // IRMaskOdd 폰트: 마지막 숫자가 홀수면 칸을 채움
 }
 
-/// 타이머 글자 하나가 만드는 1초짜리 창.
+/// 타이머 글자 하나가 만드는 1초짜리 창. 타이머 값 S 를 modulus 로 나눈 나머지가 residue 일 때 열린다.
 public struct TimerCondition: Equatable {
     /// 타이머 시작을 anchor 에서 몇 격자 칸 늦출지 (0 ..< gridFPS)
     public let offsetCells: Int
-    public let parity: MaskParity
+    /// 창 주기(초) = 폰트가 보는 나머지의 법. 2 또는 3.
+    public let modulus: Int
+    /// 0 ..< modulus
+    public let residue: Int
+
+    public init(offsetCells: Int, modulus: Int, residue: Int) {
+        self.offsetCells = offsetCells
+        self.modulus = modulus
+        self.residue = residue
+    }
+
+    /// 짝홀 폰트(법 2) 조건
+    public init(offsetCells: Int, parity: MaskParity) {
+        self.init(offsetCells: offsetCells, modulus: 2, residue: parity == .even ? 0 : 1)
+    }
+
+    /// 이 조건을 그리는 마스크 폰트 이름 (Fonts/*.ttf, project.yml UIAppFonts)
+    public var fontName: String { FrameSchedule.fontName(modulus: modulus, residue: residue) }
 }
 
 /// 창 1~2개를 곱해 만든 구간 하나. 이 구간 동안 해당 프레임이 보인다.
@@ -50,6 +68,8 @@ public struct TierPlan: Equatable {
     public let gridFPS: Int
     public let frameCount: Int
     public let holdCells: Int
+    /// 창 주기(초). 2 또는 3(느림).
+    public let cycleSeconds: Int
     /// frames[i] = i 번 프레임을 비추는 구간들
     public let frames: [[MaskCell]]
 
@@ -60,24 +80,44 @@ public struct TierPlan: Equatable {
 }
 
 public enum FrameSchedule {
-    /// 2초 주기. 모든 단계의 한 바퀴가 이 값을 나눠야 한다.
-    public static let cycleSeconds = 2
-
-    /// 결정 문서 "통일한 정의" 표 그대로. 0 쉼, 1 보통, 2 빠름, 3 최고(12fps, 선택)
-    public static let tiers: [(name: String, gridFPS: Int, frameCount: Int, holdCells: Int)] = [
-        ("rest", 8, 2, 8),     // 한 바퀴 2.0초, 장당 1.0초
-        ("normal", 8, 4, 2),   // 한 바퀴 1.0초, 장당 0.25초
-        ("fast", 8, 4, 1),     // 한 바퀴 0.5초, 장당 0.125초
-        ("max", 12, 4, 1),     // 한 바퀴 0.333초, 장당 0.0833초
+    /// 사용자 결정(12/1) 5단계. 0 쉼, 1 걷기, 2 느림, 3 보통, 4 빠름. 모두 8fps 격자.
+    /// (11/27 의 12fps "최고" 단계는 이번에 뺐다. gridFPS 12 도 계산은 그대로 된다.)
+    public static let tiers: [(name: String, gridFPS: Int, frameCount: Int, holdCells: Int, cycleSeconds: Int)] = [
+        ("rest", 8, 2, 8, 2),     // 쉼   한 바퀴 2.0초, 장당 1.0초
+        ("walk", 8, 4, 4, 2),     // 걷기 한 바퀴 2.0초, 장당 0.5초
+        ("slow", 8, 4, 3, 3),     // 느림 한 바퀴 1.5초, 장당 0.375초 (3초 주기, IRMask3R* 폰트)
+        ("normal", 8, 4, 2, 2),   // 보통 한 바퀴 1.0초, 장당 0.25초
+        ("fast", 8, 4, 1, 2),     // 빠름 한 바퀴 0.5초, 장당 0.125초
     ]
 
+    /// 단계 번호 (테스트·실행 인자·주소 islandrunner://tier/N 이 같은 번호를 쓴다)
+    public static let rest = 0
+    public static let walk = 1
+    public static let slow = 2
+    public static let normal = 3
+    public static let fast = 4
+
     public static func clampTier(_ tier: Int) -> Int { min(max(tier, 0), tiers.count - 1) }
+
+    /// (법, 나머지) -> 폰트 이름. tools/schedule.py FONT_NAMES, tools/fontgen.py FAMILIES 와 같다.
+    public static func fontName(modulus: Int, residue: Int) -> String {
+        switch (modulus, residue) {
+        case (2, 0): return "IRMaskEven"
+        case (2, _): return "IRMaskOdd"
+        default: return "IRMask\(modulus)R\(residue)"
+        }
+    }
+
+    /// 쓰는 폰트 이름 전체 (로그·테스트용)
+    public static var allFontNames: [String] {
+        ["IRMaskEven", "IRMaskOdd", "IRMask3R0", "IRMask3R1", "IRMask3R2"]
+    }
 
     public static func plan(tier rawTier: Int) -> TierPlan {
         let tier = clampTier(rawTier)
         let t = tiers[tier]
-        let cellsPerCycle = cycleSeconds * t.gridFPS
-        precondition(cellsPerCycle % (t.holdCells * t.frameCount) == 0, "한 바퀴가 2초를 나누지 않음")
+        let cellsPerCycle = t.cycleSeconds * t.gridFPS
+        precondition(cellsPerCycle % (t.holdCells * t.frameCount) == 0, "한 바퀴가 주기를 나누지 않음")
 
         var frames = Array(repeating: [MaskCell](), count: t.frameCount)
         var start = 0
@@ -86,38 +126,39 @@ public enum FrameSchedule {
             var end = start + 1
             while end < cellsPerCycle && (end / t.holdCells) % t.frameCount == frame { end += 1 }
             frames[frame].append(MaskCell(startCell: start, endCell: end,
-                                          conditions: conditions(start: start, end: end, gridFPS: t.gridFPS)))
+                                          conditions: conditions(start: start, end: end, gridFPS: t.gridFPS,
+                                                                 modulus: t.cycleSeconds)))
             start = end
         }
         return TierPlan(tier: tier, name: t.name, gridFPS: t.gridFPS, frameCount: t.frameCount,
-                        holdCells: t.holdCells, frames: frames)
+                        holdCells: t.holdCells, cycleSeconds: t.cycleSeconds, frames: frames)
     }
 
-    /// [start, end) 구간을 타이머 조건으로 바꾼다. 길이는 1초 이하여야 한다.
-    static func conditions(start: Int, end: Int, gridFPS: Int) -> [TimerCondition] {
+    /// [start, end) 구간을 타이머 조건으로 바꾼다. 길이는 1초 이하여야 한다. (cells >= 0)
+    static func conditions(start: Int, end: Int, gridFPS: Int, modulus: Int) -> [TimerCondition] {
         let length = end - start
         precondition(length > 0 && length <= gridFPS, "구간이 1초보다 김")
-        if length == gridFPS { return [normalized(.even, cells: start, gridFPS: gridFPS)] }
-        return [normalized(.even, cells: start, gridFPS: gridFPS),
-                normalized(.odd, cells: end, gridFPS: gridFPS)]
+        if length == gridFPS { return [normalized(residue: 0, cells: start, gridFPS: gridFPS, modulus: modulus)] }
+        return [normalized(residue: 0, cells: start, gridFPS: gridFPS, modulus: modulus),
+                normalized(residue: modulus - 1, cells: end, gridFPS: gridFPS, modulus: modulus)]
     }
 
-    /// offset 을 0 ..< 1초로 줄인다. 1초를 뺄 때마다 짝홀이 뒤집힌다 (Even(o) = Odd(o - 1)).
-    static func normalized(_ parity: MaskParity, cells: Int, gridFPS: Int) -> TimerCondition {
+    /// offset 을 0 ..< 1초로 줄인다. 1초를 뺄 때마다 나머지가 1 늘어난다 (R_r(o) = R_(r+1)(o - 1)).
+    /// 법 2 에서는 짝홀이 뒤집히는 11/27 계산과 같다.
+    static func normalized(residue: Int, cells: Int, gridFPS: Int, modulus: Int) -> TimerCondition {
         let wholeSeconds = cells / gridFPS
-        let flipped = wholeSeconds % 2 == 1
-        let p: MaskParity = flipped ? (parity == .even ? .odd : .even) : parity
-        return TimerCondition(offsetCells: cells % gridFPS, parity: p)
+        return TimerCondition(offsetCells: cells % gridFPS, modulus: modulus,
+                              residue: (residue + wholeSeconds) % modulus)
     }
 
     // MARK: - 시험용 계산 (단위 테스트와 로그에서 쓴다)
 
-    /// 타이머가 보여 줄 값의 짝홀을 그대로 흉내 낸다. w = 지금 - anchor (초)
+    /// 타이머가 보여 줄 값의 나머지를 그대로 흉내 낸다. w = 지금 - anchor (초)
+    /// (화면 값은 여기에 leadSeconds 60 이 더해지지만 60 은 2·3 의 배수라 나머지가 같다)
     public static func isOpen(_ c: TimerCondition, gridFPS: Int, elapsed w: Double) -> Bool {
         let o = Double(c.offsetCells) / Double(gridFPS)
         let s = Int(floor(w - o))
-        let even = ((s % 2) + 2) % 2 == 0
-        return c.parity == .even ? even : !even
+        return ((s % c.modulus) + c.modulus) % c.modulus == c.residue
     }
 
     /// w 순간에 보이는 프레임 번호들. 정상이면 항상 정확히 하나.
@@ -148,7 +189,8 @@ public enum FrameSchedule {
         return (a % b != 0 && a < 0) ? q - 1 : q
     }
 
-    /// 타이머의 시작 시각. 짝수 초(60)를 앞당겨 anchor 직후에도 이미 세고 있게 한다.
+    /// 타이머의 시작 시각. 60초를 앞당겨 anchor 직후에도 이미 세고 있게 한다.
+    /// 모든 주기(2, 3)의 배수여야 한다(나머지가 그대로). 테스트 testLeadSecondsIsMultipleOfEveryCycle.
     public static let leadSeconds: Double = 60
 
     public static func timerStart(anchor: Date, condition c: TimerCondition, gridFPS: Int) -> Date {

@@ -2,7 +2,7 @@
 """tools/analyze.py 시험 (결정 문서 L6 완료 기준).
 
 ffmpeg 로 합성 영상 5종을 만들어 analyze.py 에 넣고 기준을 확인한다.
-  ① 4장 루프 빠름 0.5초   ② 보통 1.0초   ③ 프레임 사이 겹침 중간 프레임 섞음
+  ① 4장 루프 빠름 0.5초   ② 보통 1.0초 (②-2 느림 1.5초)   ③ 프레임 사이 겹침 중간 프레임 섞음
   ④ 가변 프레임률          ⑤ 정지 대조
 기준: ①② 변화율 설계값 ±5%, 한 바퀴 ±0.02초, ③ 중간 프레임이 세어지지 않음, ⑤ 변화 0.
 덧붙여: G2 교정 영상, 스크린샷 모드, 섬 폭(J4), 판정표를 시험한다.
@@ -164,6 +164,14 @@ def main():
         m2 = run_measure(v2)
         check("② 보통 변화율 4/초 ±5%", pct(m2["pose_rate"], 4.0) <= 5, f"측정 {m2['pose_rate']:.3f}/초 (오차 {pct(m2['pose_rate'], 4.0):.2f}%)")
         check("② 보통 한 바퀴 1.0초 ±0.02", m2["period"] and abs(m2["period"] - 1.0) <= 0.02, f"측정 {m2['period']:.4f}초, {m2['cycles']:.1f}바퀴")
+
+        # ②-2 느림(12/1 5단계): 한 장 0.375초, 한 바퀴 1.5초, 30초(20바퀴)
+        v2s = make_cfr(tmp, "v2_slow", loop_fn(poses, 0.375), 30.0, 48)
+        m2s = run_measure(v2s)
+        check("②-2 느림 변화율 2.667/초 ±5%", pct(m2s["pose_rate"], 8 / 3) <= 5, f"측정 {m2s['pose_rate']:.3f}/초 (오차 {pct(m2s['pose_rate'], 8 / 3):.2f}%)")
+        check("②-2 느림 한 바퀴 1.5초 ±0.02", m2s["period"] and abs(m2s["period"] - 1.5) <= 0.02, f"측정 {m2s['period']:.4f}초, {m2s['cycles']:.1f}바퀴")
+        j2s = analyze.judge_j2(None, m2, None, None, m2s)
+        check("②-2 J2 에 느림이 들어감", "느림 합격" in j2s[1], j2s[1])
 
         # ③ 전환마다 겹침 중간 프레임(1/48초, 50% 혼합) 한 장씩. 단순 계수는 두 배로 부풀고, 포즈 계수는 그대로여야 한다
         v3 = make_cfr(tmp, "v3_blend", loop_fn(poses, 0.125, blend=True), 20.0, 48)

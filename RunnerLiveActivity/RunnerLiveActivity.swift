@@ -95,7 +95,7 @@ struct ExpandedValue: View {
     }
 }
 
-/// "보통 · 한 바퀴 1초"
+/// "느림 · 한 바퀴 1.5초"
 struct TierLine: View {
     let tier: Int
 
@@ -108,16 +108,16 @@ struct TierLine: View {
     }
 }
 
-/// 단계 띠(높이 4, 비율 10:40:30:20, 지금 칸만 주황)
+/// 단계 띠(높이 4, 5칸 비율 10:20:20:30:20 = SpeedRule.bounds, 지금 칸만 주황)
 struct TierStrip: View {
     let tier: Int
-    private let weights: [CGFloat] = [10, 40, 30, 20]
+    private let weights: [CGFloat] = SpeedRule.segmentWeights.map { CGFloat($0) }
 
     var body: some View {
         GeometryReader { proxy in
-            let usable = proxy.size.width - 6
+            let usable = proxy.size.width - 2 * CGFloat(weights.count - 1)
             HStack(spacing: 2) {
-                ForEach(0..<4, id: \.self) { i in
+                ForEach(0..<weights.count, id: \.self) { i in
                     Rectangle()
                         .fill(i == FrameSchedule.clampTier(tier) ? IR.accent : Color(white: 0.2))
                         .frame(width: usable * weights[i] / 100)

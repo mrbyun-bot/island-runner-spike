@@ -24,7 +24,7 @@ struct AppRunnerSprite: View {
             if reduceMotion {
                 SpriteImage(name: assets.still, size: size)
             } else {
-                // 최고 단계(12fps)까지 끊기지 않게 1/24초마다 다시 그린다.
+                // 장당 0.125초(빠름)와 0.375초(느림)를 모두 늦지 않게 1/24초마다 다시 그린다.
                 TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: false)) { context in
                     let elapsed = context.date.timeIntervalSince(anchor)
                     let index = FrameSchedule.designedFrame(plan, elapsed: elapsed)
@@ -117,21 +117,22 @@ struct MetricCell: View {
 
 // MARK: - 속도 단계 자
 
-/// 4칸 비율 10:40:30:20 (0~9 / 10~49 / 50~79 / 80~100). 지금 칸만 주황, 2pt 세로선이 실제 값 위치.
+/// 5칸 비율 10:20:20:30:20 (쉼 0~9 / 걷기 10~29 / 느림 30~49 / 보통 50~79 / 빠름 80~100, SpeedRule.bounds).
+/// 지금 칸만 주황, 2pt 세로선이 실제 값 위치.
 struct TierRuler: View {
     let tier: Int
     let value: Int?
 
-    private let weights: [CGFloat] = [10, 40, 30, 20]
+    private let weights: [CGFloat] = SpeedRule.segmentWeights.map { CGFloat($0) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             GeometryReader { proxy in
                 let gap: CGFloat = 2
-                let usable = proxy.size.width - gap * 3
+                let usable = proxy.size.width - gap * CGFloat(weights.count - 1)
                 ZStack(alignment: .leading) {
                     HStack(spacing: gap) {
-                        ForEach(0..<4, id: \.self) { i in
+                        ForEach(0..<weights.count, id: \.self) { i in
                             ZStack(alignment: .leading) {
                                 Rectangle().fill(i == tier ? IR.accent : IR.surface2)
                                 Text(SpeedRule.name(i))
@@ -153,14 +154,16 @@ struct TierRuler: View {
                 }
             }
             .frame(height: 28)
-            // 눈금 글자: 칸 경계(10%, 50%, 80%) 바로 아래에 왼쪽을 맞춘다.
+            // 눈금 글자: 칸 경계(10%, 30%, 50%, 80%) 바로 아래에 왼쪽을 맞춘다.
             GeometryReader { proxy in
-                let usable = proxy.size.width - 6
+                let bounds = SpeedRule.bounds
+                let usable = proxy.size.width - 2 * CGFloat(bounds.count)
                 ZStack(alignment: .topLeading) {
                     Text("0")
-                    Text("10%").offset(x: usable * 0.10 + 2)
-                    Text("50%").offset(x: usable * 0.50 + 4)
-                    Text("80%").offset(x: usable * 0.80 + 6)
+                    ForEach(0..<bounds.count, id: \.self) { i in
+                        Text("\(bounds[i])%")
+                            .offset(x: usable * CGFloat(bounds[i]) / 100 + 2 * CGFloat(i + 1))
+                    }
                 }
                 .font(.caption2)
                 .monospacedDigit()

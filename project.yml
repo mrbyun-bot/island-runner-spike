@@ -70,6 +70,9 @@ targets:
         UIAppFonts:
           - IRMaskEven.ttf
           - IRMaskOdd.ttf
+          - IRMask3R0.ttf
+          - IRMask3R1.ttf
+          - IRMask3R2.ttf
         CFBundleURLTypes:
           - CFBundleURLName: com.islandrunner.spike.app
             CFBundleURLSchemes:
@@ -118,6 +121,9 @@ targets:
         UIAppFonts:
           - IRMaskEven.ttf
           - IRMaskOdd.ttf
+          - IRMask3R0.ttf
+          - IRMask3R1.ttf
+          - IRMask3R2.ttf
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.islandrunner.spike.app.liveactivity

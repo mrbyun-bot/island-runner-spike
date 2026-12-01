@@ -5,10 +5,11 @@
 #   STAGE: probe | all | p0 | p1 | p2 | p3   (G1·G2 는 항상 먼저 찍는다)
 #     probe = 2회차 원인 가르기 묶음(정지 대조 → probe0~3 → p0/p0w → sprite/spritew), 케이스마다 8~10초.
 #             G1·G2 도 짧게(5초, 8초) 찍고 J5·J6·J7·P3 쉼은 찍지 않는다(마스크가 안 보이면 판정할 게 없음).
-#   INCLUDE_MAX: true 면 12fps 최고 단계(P2b)도 찍는다 (사용자 결정 U2: 빠름 합격 뒤)
+#   INCLUDE_MAX: 12/1 5단계에서 12fps 최고 단계를 뺐다. true 여도 찍지 않고 errors.log 에 한 줄 남긴다.
+#   단계 번호(-speedTier, islandrunner://tier/N): 0 쉼, 1 걷기, 2 느림, 3 보통, 4 빠름 (12/1 전에는 1 보통, 2 빠름)
 #   SCREENSHOTS: true 면 녹화와 같이 0.3~0.7초 무작위 간격 연속 스크린샷
 #
-# 순서: G1 대조 → G2 교정 → P0 → P1 → P2(쉼·보통·빠름, J6 단계 바꾸기, J5 뒤 60초) → P2b → P3(햄스터, J8 정지)
+# 순서: G1 대조 → G2 교정 → P0(짝홀 폰트, 3나머지 폰트) → P1 → P2(5단계, J6 단계 바꾸기, J5 뒤 60초) → P3(햄스터, J8 정지)
 # 남기는 것 (OUT_DIR 아래)
 #   video/<케이스>.mp4         simctl recordVideo (kill -INT 로 끝냄)
 #   shots/<케이스>/NNNN.png    연속 스크린샷, shots.csv 에 찍기 전·후 호스트 시각
@@ -144,38 +145,48 @@ probe_case() {
 }
 
 if [ "$STAGE" = "probe" ]; then
-  probe_case q_still     still   hamster 1 6  still   "대조군: 1회차에 보인 정지 그림, 보여야 함"
-  probe_case q_probe0    probe0  shape   1 8  probe0  "주황 사각형: 칸이 그려지는지, 보이는 높이"
-  probe_case q_probe1    probe1  shape   1 8  probe1  "주황 + 흰 글자 가1: 일반 글자"
-  probe_case q_probe2    probe2  shape   1 10 probe2  "주황 + 시스템 폰트 타이머: 1초마다 숫자가 바뀌어야 함"
-  probe_case q_probe3    probe3  shape   1 10 probe3  "회색 + 마스크 폰트 타이머 작게 통째로: 흰 네모 줄, 폰트·정렬 확인"
-  probe_case q_p0        p0      shape   1 10 p0      "1회차 배치(fixedSize): 1회차는 빈칸"
-  probe_case q_p0w       p0w     shape   1 10 p0w     "애플 문서 배치(넓은 틀): 흰 칸 1초 켜짐 1초 꺼짐"
-  probe_case q_sprite    sprite  shape   1 10 1       "1회차 배치 도형 보통"
-  probe_case q_spritew   spritew shape   1 10 1       "넓은 틀 배치 도형 보통, 한 바퀴 1.0초"
-  probe_case q_spritew_h spritew hamster 2 10 2       "넓은 틀 배치 햄스터 빠름(보여 줄 영상)"
+  probe_case q_still     still   hamster 3 6  still   "대조군: 1회차에 보인 정지 그림, 보여야 함"
+  probe_case q_probe0    probe0  shape   3 8  probe0  "주황 사각형: 칸이 그려지는지, 보이는 높이"
+  probe_case q_probe1    probe1  shape   3 8  probe1  "주황 + 흰 글자 가1: 일반 글자"
+  probe_case q_probe2    probe2  shape   3 10 probe2  "주황 + 시스템 폰트 타이머: 1초마다 숫자가 바뀌어야 함"
+  probe_case q_probe3    probe3  shape   3 10 probe3  "회색 + 마스크 폰트 타이머 작게 통째로: 흰 네모 줄, 폰트·정렬 확인"
+  probe_case q_p0        p0      shape   3 10 p0      "1회차 배치(fixedSize): 1회차는 빈칸"
+  probe_case q_p0w       p0w     shape   3 10 p0w     "애플 문서 배치(넓은 틀): 흰 칸 1초 켜짐 1초 꺼짐"
+  probe_case q_p0w3      p0w3    shape   3 12 p0w3    "3나머지 폰트(합자): 흰 칸 1초 켜짐 2초 꺼짐. 늘 비면 합자 안 먹음"
+  probe_case q_sprite    sprite  shape   3 10 3       "1회차 배치 도형 보통"
+  probe_case q_spritew   spritew shape   3 10 3       "넓은 틀 배치 도형 보통, 한 바퀴 1.0초"
+  probe_case q_spritew_s spritew shape   2 12 2       "넓은 틀 배치 도형 느림, 한 바퀴 1.5초(3나머지 폰트)"
+  probe_case q_spritew_h spritew hamster 4 10 4       "넓은 틀 배치 햄스터 빠름(보여 줄 영상)"
 fi
 
 # ---- P0: 타이머 글자 1개 + 마스크 폰트 (흰 칸이 1초마다 켜졌다 꺼짐) ----
 if want p0; then
-  launch_app -autostart -reset -mode p0 -speedTier 1
+  launch_app -autostart -reset -mode p0 -speedTier 3
   settle 3
   to_background "p0"
   settle 2
   still_shot p0_compact
   record p0_timer_font 10 p0 - "J4 폭, 폰트 로드"
+
+  # 3나머지 폰트(느림 단계용, 초 두 자리 합자). 1초 켜짐 2초 꺼짐이어야 한다.
+  launch_app -autostart -reset -mode p0w3 -speedTier 2
+  settle 3
+  to_background "p0w3"
+  settle 2
+  still_shot p0w3_compact
+  record p0w3_timer_font3 12 p0w3 - "3나머지 폰트 합자: 1초 켜짐 2초 꺼짐"
 fi
 
 # ---- P1: 1색 도형 4장, 보통 단계 ----
 if want p1; then
-  launch_app -autostart -reset -art shape -speedTier 1
+  launch_app -autostart -reset -art shape -speedTier 3
   settle 3
   to_background "p1"
   settle 2
-  record p1_shape_normal 20 1 shape "포즈 4종 순서, 변화율 3/초 이상"
+  record p1_shape_normal 20 3 shape "포즈 4종 순서, 변화율 3/초 이상"
 fi
 
-# ---- P2: 쉼·보통·빠름, 단계 바꾸기(J6), 뒤에서 60초(J5) ----
+# ---- P2: 쉼·걷기·느림·보통·빠름, 단계 바꾸기(J6), 뒤에서 60초(J5) ----
 if want p2; then
   launch_app -autostart -reset -art shape -speedTier 0
   settle 3
@@ -185,43 +196,51 @@ if want p2; then
 
   launch_app -autostart -art shape -speedTier 1
   settle 3
-  to_background "p2_normal"
+  to_background "p2_walk"
   settle 2
-  record p2_shape_normal 25 1 shape "한 바퀴 1.0초"
+  record p2_shape_walk 20 1 shape "걷기 한 바퀴 2.0초(장당 0.5초)"
 
   launch_app -autostart -art shape -speedTier 2
   settle 3
+  to_background "p2_slow"
+  settle 2
+  record p2_shape_slow 30 2 shape "느림 한 바퀴 1.5초(장당 0.375초, 3나머지 폰트), 20바퀴"
+
+  launch_app -autostart -art shape -speedTier 3
+  settle 3
+  to_background "p2_normal"
+  settle 2
+  record p2_shape_normal 25 3 shape "한 바퀴 1.0초"
+
+  launch_app -autostart -art shape -speedTier 4
+  settle 3
   to_background "p2_fast"
   settle 2
-  record p2_shape_fast 20 2 shape "J1 판정 단계, 한 바퀴 0.5초"
+  record p2_shape_fast 20 4 shape "J1 판정 단계, 한 바퀴 0.5초"
 
   # J6: 보통으로 돌리다가 앱을 앞으로 불러 빠름으로 갱신 → 다시 뒤로. 녹화는 끊지 않는다.
-  launch_app -autostart -art shape -speedTier 1
+  launch_app -autostart -art shape -speedTier 3
   settle 3
   to_background "p2_j6"
   settle 2
   (
     sleep 8
-    mark "tier_change_call" "p2_j6_switch tier=2"
-    xcrun simctl openurl "$UDID" "islandrunner://tier/2" >> "$OUT/launch.log" 2>&1
+    mark "tier_change_call" "p2_j6_switch tier=4"
+    xcrun simctl openurl "$UDID" "islandrunner://tier/4" >> "$OUT/launch.log" 2>&1
     sleep 2
     to_background "p2_j6_after"
   ) &
   j6_pid=$!
-  record p2_j6_switch 30 "1->2" shape "8초 뒤 단계 바꾸기 호출, 앱 로그 update_call 시각과 비교"
+  record p2_j6_switch 30 "3->4" shape "8초 뒤 단계 바꾸기 호출, 앱 로그 update_call 시각과 비교"
   wait "$j6_pid"
 
   # J5: 빠름 단계로 뒤에서 60초
-  record p2_fast_bg60 60 2 shape "J5 백그라운드 60초 멈춤 없음"
+  record p2_fast_bg60 60 4 shape "J5 백그라운드 60초 멈춤 없음"
 fi
 
-# ---- P2b: 12fps 최고 단계 (선택) ----
-if [ "$INCLUDE_MAX" = "true" ] && { want p2 || want p3; }; then
-  launch_app -autostart -art shape -speedTier 3
-  settle 3
-  to_background "p2b"
-  settle 2
-  record p2b_shape_max 20 3 shape "12fps, 한 바퀴 0.333초"
+# ---- (P2b 12fps 최고 단계는 12/1 5단계에서 뺐다) ----
+if [ "$INCLUDE_MAX" = "true" ]; then
+  echo "include_max: 12fps 최고 단계는 12/1 5단계에서 빠져 찍지 않음" | tee -a "$OUT/errors.log"
 fi
 
 # ---- P3: 햄스터 색 PNG, 정지 포즈(J8) ----
@@ -232,27 +251,25 @@ if want p3; then
   settle 2
   record p3_hamster_rest 10 0 hamster "사용자 보기용 쉼"
 
-  launch_app -autostart -art hamster -speedTier 1
+  launch_app -autostart -art hamster -speedTier 2
+  settle 3
+  to_background "p3_slow"
+  settle 2
+  record p3_hamster_slow 10 2 hamster "사용자 보기용 느림"
+
+  launch_app -autostart -art hamster -speedTier 3
   settle 3
   to_background "p3_normal"
   settle 2
-  record p3_hamster_normal 10 1 hamster "사용자 보기용 보통"
+  record p3_hamster_normal 10 3 hamster "사용자 보기용 보통"
 
-  launch_app -autostart -art hamster -speedTier 2
+  launch_app -autostart -art hamster -speedTier 4
   settle 3
   to_background "p3_fast"
   settle 2
-  record p3_hamster_fast 20 2 hamster "사용자 보기용 빠름 20초, P2 숫자 유지 확인"
+  record p3_hamster_fast 20 4 hamster "사용자 보기용 빠름 20초, P2 숫자 유지 확인"
 
-  if [ "$INCLUDE_MAX" = "true" ]; then
-    launch_app -autostart -art hamster -speedTier 3
-    settle 3
-    to_background "p3_max"
-    settle 2
-    record p3_hamster_max 10 3 hamster "12fps"
-  fi
-
-  launch_app -autostart -reset -art hamster -mode still -speedTier 2
+  launch_app -autostart -reset -art hamster -mode still -speedTier 4
   settle 3
   to_background "p3_still"
   settle 2
@@ -262,7 +279,7 @@ fi
 
 # ---- J7 시도: 잠금 화면 (공개된 simctl 잠금 명령을 확인 못 함. 안 되면 확인 못 함으로 기록) ----
 if want p3; then
-  launch_app -autostart -reset -art hamster -speedTier 2
+  launch_app -autostart -reset -art hamster -speedTier 4
   settle 3
   to_background "j7"
   settle 2
@@ -271,7 +288,7 @@ if want p3; then
     || echo "잠금 시도 명령 실패" >> "$OUT/errors.log"
   settle 3
   still_shot j7_lock_attempt
-  record j7_lock_attempt 10 2 hamster "잠금 화면이 보이면 J7 잠금 판정, 아니면 확인 못 함"
+  record j7_lock_attempt 10 4 hamster "잠금 화면이 보이면 J7 잠금 판정, 아니면 확인 못 함"
 fi
 
 mark "cases_done" "$STAGE"

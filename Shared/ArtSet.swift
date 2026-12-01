@@ -132,7 +132,8 @@ public enum SpikeConstants {
     public static let logSubsystem = "com.islandrunner.spike"
     public static let evenFont = "IRMaskEven"
     public static let oddFont = "IRMaskOdd"
-    public static let fontFiles = ["IRMaskEven.ttf", "IRMaskOdd.ttf"]
+    /// 마스크 폰트 파일 (tools/fontgen.py 가 만듦, project.yml UIAppFonts 두 곳과 같아야 한다)
+    public static var fontFiles: [String] { FrameSchedule.allFontNames.map { $0 + ".ttf" } }
     /// 축소 칸 캐릭터 크기(pt). 그림은 @3x 108px 이므로 표시 크기와 정확히 같다.
     public static let compactSize: CGFloat = 36
     /// 확장·잠금 화면 캐릭터 크기(pt). 그림은 @3x 240px.
@@ -143,5 +144,5 @@ public enum SpikeConstants {
     /// Live Activity 최대 수명(애플 문서: 8시간 동안 활성, 그 뒤 시스템이 끝냄)
     public static let activityLifetime: TimeInterval = 8 * 60 * 60
     /// 실행 인자 -mode 로 받을 수 있는 값 (뜻은 Shared/SpriteView.swift 머리말)
-    public static let modes = ["sprite", "spritew", "p0", "p0w", "still", "probe0", "probe1", "probe2", "probe3"]
+    public static let modes = ["sprite", "spritew", "p0", "p0w", "p0w3", "still", "probe0", "probe1", "probe2", "probe3"]
 }

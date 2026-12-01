@@ -41,8 +41,8 @@ final class RunnerModel: ObservableObject {
     @Published private(set) var snapshot = MetricSnapshot.empty
     /// 최근 60초 기록(1초 1점, 오래된 것부터)
     @Published private(set) var history: [MetricSnapshot] = []
-    /// 지금 단계(앱 미리보기·Live Activity 공통)
-    @Published private(set) var tier = 1
+    /// 지금 단계(앱 미리보기·Live Activity 공통). 처음엔 값을 모르므로 보통.
+    @Published private(set) var tier = SpeedRule.unknownTier
     /// 앱이 앞에서 재고 있는지
     @Published private(set) var isSampling = false
 

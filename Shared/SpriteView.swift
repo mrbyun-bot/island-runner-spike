@@ -2,7 +2,7 @@
 //
 // 그리는 방식 (FrameSchedule.swift 머리말 참고)
 //   프레임 그림 i  .mask { ZStack { 구간마다 [타이머 글자 1~2개를 마스크로 곱한 것] } }
-//   타이머 글자 = Text(timerInterval:) + IRMaskEven/IRMaskOdd 폰트, 칸 크기로 오른쪽 정렬해 자름
+//   타이머 글자 = Text(timerInterval:) + 마스크 폰트(IRMaskEven/Odd, 느림은 IRMask3R0/1/2), 칸 크기로 오른쪽 정렬해 자름
 // 상시표시(isLuminanceReduced) 중에는 애플이 애니메이션을 끄므로 정지 포즈 한 장만 그린다.
 //
 // 표시 방식(mode) — 2회차에 원인을 가르려고 단계적 시험 모드를 더했다 (SpikeConstants.modes)
@@ -12,6 +12,8 @@
 //   probe3   회색 바탕 + 마스크 폰트 타이머 글자를 작게(칸/6) 통째로. 폰트가 렌더러에서 먹는지, 글자가 어디 붙는지
 //   p0       마스크 폰트 타이머 1개, 1회차 배치(.fixedSize + 36pt 틀 + 자르기)  ← 1회차에 빈칸
 //   p0w      마스크 폰트 타이머 1개, 애플 문서 방식 배치(넓은 고정 틀 + 오른쪽 정렬 + 자르기)
+//   p0w3     p0w 와 같은 배치, 3나머지 폰트(IRMask3R0, 초 두 자리 합자). 흰 칸이 1초 켜지고 2초 꺼지면
+//            합자가 먹은 것(느림 단계가 그려질 수 있음). 늘 비어 있으면 합자가 안 먹은 것.
 //   sprite   그림 + 마스크 애니메이션, 1회차 배치                             ← 1회차에 빈칸
 //   spritew  그림 + 마스크 애니메이션, p0w 와 같은 배치
 //   still    정지 포즈 한 장 (1회차에 보인 대조군)
@@ -55,7 +57,7 @@ public struct RunnerSprite: View {
         // 큰 칸(확장·잠금 화면)이면 _L 파일. 이름은 ArtSet 한 곳에서만 정한다.
         let assets = ArtSet.forTier(tier, art: art, color: ArtFiles.resolvedColor(id: art, color: color),
                                     large: size > SpikeConstants.compactSize)
-        let layout: TimerLayout = (mode == "p0w" || mode == "spritew") ? .wideFrame : .fixedSize
+        let layout: TimerLayout = (mode == "p0w" || mode == "p0w3" || mode == "spritew") ? .wideFrame : .fixedSize
         Group {
             switch mode {
             case "probe0":
@@ -94,6 +96,11 @@ public struct RunnerSprite: View {
                 TimerMaskText(anchor: anchor,
                               condition: TimerCondition(offsetCells: 0, parity: .even),
                               gridFPS: plan.gridFPS, size: size, layout: layout)
+            case "p0w3":
+                // 3나머지 폰트 타이머 1개. 1초 켜짐, 2초 꺼짐이 되풀이돼야 한다.
+                TimerMaskText(anchor: anchor,
+                              condition: TimerCondition(offsetCells: 0, modulus: 3, residue: 0),
+                              gridFPS: plan.gridFPS, size: size, layout: .wideFrame)
             case "still":
                 SpriteImage(name: assets.still, size: size)
             default:
@@ -168,7 +175,7 @@ struct TimerMaskText: View {
         let start = FrameSchedule.timerStart(anchor: anchor, condition: condition, gridFPS: gridFPS)
         // 끝은 Live Activity 최대 수명(8시간)보다 넉넉히. 끝에 닿으면 타이머가 멈춘다.
         let end = start.addingTimeInterval(12 * 60 * 60)
-        let fontName = condition.parity == .even ? SpikeConstants.evenFont : SpikeConstants.oddFont
+        let fontName = condition.fontName
         switch layout {
         case .fixedSize:
             Text(timerInterval: start...end, countsDown: false, showsHours: false)
@@ -182,6 +189,7 @@ struct TimerMaskText: View {
                 .clipped()
         case .wideFrame:
             // 마스크 폰트는 숫자만 폭 1em, 나머지 글자는 폭 0 이라 "720:00"(12시간 끝)도 5em.
+            // 3나머지 폰트는 숫자 두 개가 합자 1em 이 되어 더 짧다(fontgen 검사: 8em 이하).
             // 8em 틀이면 넘치지 않는다. 바깥 틀이 오른쪽 36pt 만 남긴다.
             Text(timerInterval: start...end, countsDown: false, showsHours: false)
                 .font(.custom(fontName, fixedSize: size))

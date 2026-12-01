@@ -98,14 +98,20 @@ tools/analyze.py                영상·스크린샷 판정 (G1·G2, J1~J5), 시
 
 줄 번호는 2026-11-27 첫 커밋 기준이다.
 
-## 단계별 숫자 (python3 tools/schedule.py 출력 요약)
+## 단계별 숫자 (python3 tools/schedule.py 출력 요약, 12/1 5단계)
 
-| 단계 | 격자 | 프레임 | 장당 유지 | 한 바퀴 | 변화율 | 화면에 놓이는 타이머 글자 |
-|---|---|---|---|---|---|---|
-| 쉼 | 8fps | 2 | 1.0초(8칸) | 2.0초 | 1회/초 | 2 |
-| 보통 | 8fps | 4 | 0.25초(2칸) | 1.0초 | 4회/초 | 16 |
-| 빠름 | 8fps | 4 | 0.125초(1칸) | 0.5초 | 8회/초 | 32 |
-| 최고(선택) | 12fps | 4 | 0.0833초(1칸) | 0.333초 | 12회/초 | 48 |
+| 번호 | 단계 | 지표 값 | 격자 | 프레임 | 장당 유지 | 한 바퀴 | 창 주기·폰트 | 변화율 | 화면에 놓이는 타이머 글자 |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 쉼 | 10% 미만 | 8fps | 2 | 1.0초(8칸) | 2.0초 | 2초 짝홀 | 1회/초 | 2 |
+| 1 | 걷기 | 10~30% | 8fps | 4 | 0.5초(4칸) | 2.0초 | 2초 짝홀 | 2회/초 | 8 |
+| 2 | 느림 | 30~50% | 8fps | 4 | 0.375초(3칸) | 1.5초 | **3초 3나머지(합자)** | 2.67회/초 | 16 |
+| 3 | 보통 | 50~80% | 8fps | 4 | 0.25초(2칸) | 1.0초 | 2초 짝홀 | 4회/초 | 16 |
+| 4 | 빠름 | 80% 이상 | 8fps | 4 | 0.125초(1칸) | 0.5초 | 2초 짝홀 | 8회/초 | 32 |
+
+- 경계값은 위 단계로 간다(10% 는 걷기). `SpeedRule.bounds = [10, 30, 50, 80]`.
+- 느림만 3초 주기인 이유: 짝홀 폰트의 창은 모두 2초 주기라, 2초를 나누지 않는 한 바퀴(1.5초)는 만들 수 없다. 느림은 타이머 값을 3으로 나눈 나머지로 여닫는 폰트 `IRMask3R0/R1/R2` 를 쓴다. 60이 3의 배수라 나머지는 초 두 자리(SS)로 정해지고, 폰트가 두 자리를 합자(GSUB liga·rlig·ccmp) 하나로 바꾼다. iOS 에서 합자가 먹는지는 맥에서 `-mode p0w3` 로 확인한다(흰 칸 1초 켜짐, 2초 꺼짐).
+- 쉼·보통·빠름의 배치는 11/28 실기기에서 돈 것과 같다(테스트 `testFastPlanUnchangedFromDeviceRun`).
+- 11/27 의 12fps "최고" 단계는 뺐다. 워크플로 입력 `include_max` 는 남아 있지만 아무것도 찍지 않는다.
 
 타이머 글자 수는 결정 문서의 추정(6~16개, 12fps 9~24개)보다 많다. 1/8초 구간 하나를 짝홀 폰트로 만들려면 타이머 2개를 곱해야 하고, 2초 주기 안에 구간이 16개(빠름) 있기 때문이다. 줄이는 방법은 아래 "R2에서 확인할 것" 6번.
 
@@ -117,7 +123,7 @@ tools/analyze.py                영상·스크린샷 판정 (G1·G2, J1~J5), 시
 cd ~/island-runner-spike
 python3 tools/schedule.py          # 단계 표 + 겹침·빈 시간 0 검증, 실패하면 종료 코드 1
 python3 tools/schedule.py --json   # 같은 계산을 JSON 으로 (QC 분석 스크립트가 읽을 수 있음)
-python3 tools/fontgen.py           # Fonts/IRMaskEven.ttf, IRMaskOdd.ttf 생성 + ttx 덤프 + 검사
+python3 tools/fontgen.py           # Fonts/IRMask*.ttf 5개 생성 + ttx 덤프 + 검사(3나머지 폰트는 타이머 글자 21만 6천 개 흉내)
 # 서버에 `ttx` 명령이 없으면 `python3 -m fontTools.ttx <폰트>` 로 같은 덤프를 볼 수 있다
 python3 tools/fontgen.py --check   # 만들지 않고 검사만
 ```
@@ -125,7 +131,7 @@ python3 tools/fontgen.py --check   # 만들지 않고 검사만
 클라우드 맥(저장소가 생긴 뒤, R1):
 
 1. GitHub 저장소 Actions 탭 → `spike` → Run workflow.
-2. 입력: `stage`(probe/all/p0/p1/p2/p3, 기본 probe), `include_max`(12fps, 빠름 합격 뒤에만), `screenshots`, `runner`(macos-26/macos-15), `xcode`(비우면 가장 새 것).
+2. 입력: `stage`(probe/all/p0/p1/p2/p3, 기본 probe), `include_max`(12/1 부터 쓰지 않음), `screenshots`, `runner`(macos-26/macos-15), `xcode`(비우면 가장 새 것).
 3. 결과는 artifact `spike-<실행번호>-<재시도>` 와 `results` 브랜치 `runs/<실행번호>-<재시도>/` 두 곳. 실행 횟수는 `results` 브랜치 `RUNS.md` 에 "n/12" 로 쌓인다(상한 12회, U3).
 4. 서버에서 받기: `git fetch origin results && git worktree add ../spike-results origin/results`
 
@@ -134,9 +140,10 @@ python3 tools/fontgen.py --check   # 만들지 않고 검사만
 시뮬레이터에서 손으로 볼 때:
 
 ```bash
-xcrun simctl launch booted com.islandrunner.spike.app -autostart -reset -art shape -speedTier 2
+xcrun simctl launch booted com.islandrunner.spike.app -autostart -reset -art shape -speedTier 4   # 0 쉼 1 걷기 2 느림 3 보통 4 빠름
 xcrun simctl launch booted com.apple.Preferences          # 우리 앱을 뒤로 → 아일랜드 축소 칸
-xcrun simctl openurl booted islandrunner://tier/1          # 단계 바꾸기
+xcrun simctl openurl booted islandrunner://tier/2          # 단계 바꾸기(느림)
+xcrun simctl launch booted com.islandrunner.spike.app -autostart -reset -mode p0w3 -speedTier 2   # 3나머지 폰트 합자 확인
 xcrun simctl launch booted com.islandrunner.spike.app -calibrate 8   # G2 교정 화면
 ```
 
@@ -224,7 +231,7 @@ xcrun simctl launch booted com.islandrunner.spike.app -calibrate 8   # G2 교정
 - 캐릭터 10종: 무료 turtle(거북이)·duck(오리)·rocket(로켓), 동물 팩 dog·rabbit·squirrel, 탈것·사물 팩 train·bike·skateboard·balloon. 목록은 `Shared/Characters.swift` 하나. 그림은 7라운드 임시본(`art-round7` 브랜치)을 `Assets/frames/characters/` 에 평평하게 넣었다. 8라운드 그림은 **같은 이름 파일을 덮어쓰기만** 하면 된다(코드 수정 없음). 넣은 뒤 `python3 tools/check_art_files.py`.
 - 2라운드 그림(hamster·penguin, 옛 rocket)과 art 값 `hamster2`·`penguin` 은 지웠다. 시험용 `hamster`(옛 임시 햄스터)·`shape` 는 실행 인자와 설정 > 개발(디버그 빌드)에서만 고른다.
 - 측정: `App/MetricsReader.swift` — CPU `host_processor_info` 틱 차이, 메모리 `host_statistics64`(활성+고정+압축 페이지), 배터리 `UIDevice.batteryLevel`. 앱이 앞에 있을 때 1초마다.
-- 단계: 고른 지표 값 0~9 쉼, 10~49 보통, 50~79 빠름, 80~ 최고(`SpeedRule`, 테스트 있음). 기본 지표 CPU, 설정에서 CPU/메모리/배터리.
+- 단계(12/1 5단계): 고른 지표 값 10 미만 쉼, 10~ 걷기, 30~ 느림, 50~ 보통, 80~ 빠름(`SpeedRule`, 경계 테스트 있음). 기본 지표 CPU, 설정에서 CPU/메모리/배터리.
 - Live Activity 로 넘기는 값: `ContentState` 에 `metric`·`value`(0~100, 모르면 -1)·`measuredAt` 추가. 옛 형식도 읽게 직접 디코딩한다. App Group 은 무료 계정이라 쓰지 않는다.
 - 갱신 규칙(`App/RunnerModel.swift` 머리말): 단계가 바뀌면 바로(2초 간격 이상), 값이 5%p 이상 움직이면 10초 간격, 그 밖엔 60초마다, 앱이 뒤로 갈 때 한 번. 단계 고정(개발 구역·`-autostart`) 중에는 단계가 바뀔 때만.
 - 앱이 뒤에 있으면 iOS 가 앱을 재워 CPU·메모리·배터리를 더 못 잰다. 아일랜드 확장·잠금 화면에 "9:38 측정 · 앱을 닫으면 값이 멈춤" 을 보이고, 설정 화면 설명에도 적었다.

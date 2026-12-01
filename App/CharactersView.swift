@@ -1,4 +1,4 @@
-// 캐릭터 탭: 위 미리보기 무대(쉼·보통·빠름 + 몸 색 9개) + 아래 칸(팩별, 캐릭터가 없는 팩은 숨김).
+// 캐릭터 탭: 위 미리보기 무대(쉼·걷기·느림·보통·빠름 + 몸 색 9개) + 아래 칸(팩별, 캐릭터가 없는 팩은 숨김).
 // 디자인: design-round1 브랜치 design/spec-for-dev.md 2절, components.md 2·3·10절, screens/characters-dark.png
 // 몸 색 줄은 스펙에 없어 같은 방향(검정 무대 안, 뼈색 글자, 선택은 주황 고리)으로 더했다.
 // MVP 라 구매는 없다. 잠긴 칸은 미리보기만 되고, 팩 시트의 구매 버튼은 꺼진 자리만 있다.
@@ -12,7 +12,7 @@ struct CharactersView: View {
 
     /// 미리보기 중인 캐릭터(화면 안에서만). nil 이면 고른 캐릭터.
     @State private var previewID: String? = nil
-    /// 미리보기 속도(0 쉼, 1 보통, 2 빠름). nil 이면 지금 단계.
+    /// 미리보기 속도(0 쉼 … 4 빠름). nil 이면 지금 단계.
     @State private var previewTier: Int? = nil
     @State private var sheetPack: PackID? = nil
 
@@ -33,7 +33,7 @@ struct CharactersView: View {
                 PreviewStage(character: shown,
                              color: shownColor,
                              isSelected: shown.id == model.selectedCharacterID,
-                             tier: previewTier ?? min(model.tier, 2),
+                             tier: previewTier ?? model.tier,
                              onTier: { previewTier = $0 },
                              onColor: { color in Task { await model.selectColor(color) } },
                              onChoose: { choose(shown) },
@@ -204,20 +204,22 @@ struct PreviewStage: View {
     }
 }
 
-/// 쉼·보통·빠름 3칸. 미리보기 속도만 바뀐다(아일랜드에는 영향 없음).
+/// 쉼·걷기·느림·보통·빠름 5칸. 미리보기 속도만 바뀐다(아일랜드에는 영향 없음).
 struct SpeedPicker: View {
     let tier: Int
     let onTier: (Int) -> Void
 
     var body: some View {
         HStack(spacing: 2) {
-            ForEach(0..<3, id: \.self) { i in
+            ForEach(0..<FrameSchedule.tiers.count, id: \.self) { i in
                 Button {
                     onTier(i)
                 } label: {
                     Text(SpeedRule.name(i))
                         .font(.subheadline.weight(i == tier ? .semibold : .regular))
                         .foregroundStyle(i == tier ? IR.stageText : IR.stageText2)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity, minHeight: 32)
                         .background(RoundedRectangle(cornerRadius: 7).fill(i == tier ? Color(white: 0.2) : Color.clear))
                         .contentShape(Rectangle())

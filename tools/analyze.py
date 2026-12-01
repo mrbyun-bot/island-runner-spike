@@ -427,8 +427,9 @@ def _period_verdict(m, design):
     return "실패", note
 
 
-def judge_j2(rest, normal, fast):
-    parts = {"쉼": (rest, 2.0), "보통": (normal, 1.0), "빠름": (fast, 0.5)}
+def judge_j2(rest, normal, fast, walk=None, slow=None):
+    """5단계(12/1): 쉼 2.0, 걷기 2.0, 느림 1.5, 보통 1.0, 빠름 0.5초. 걷기·느림 영상은 있으면 같이 본다."""
+    parts = {"쉼": (rest, 2.0), "걷기": (walk, 2.0), "느림": (slow, 1.5), "보통": (normal, 1.0), "빠름": (fast, 0.5)}
     got = {k: _period_verdict(m, d) for k, (m, d) in parts.items()}
     have = {k: v for k, v in got.items() if v[0] is not None}
     note = "; ".join(f"{k} {v[0]}: {v[1]}" for k, v in got.items() if v[0])
@@ -513,6 +514,7 @@ def judge(args):
         return analyze_series(t, X, poses_n=args.poses_n, refs=load_refs(args, roi, p))
 
     fast, normal, rest, bg = meas(args.fast), meas(args.normal), meas(args.rest), meas(args.bg60)
+    walk, slow = meas(getattr(args, "walk", None)), meas(getattr(args, "slow", None))
     iroi = parse_roi(args.island_roi)
     wcase = island_width(args.fast, iroi) if (iroi and args.fast) else None
     own = True
@@ -523,13 +525,13 @@ def judge(args):
 
     j = {}
     j["J1"] = judge_j1(fast)
-    j["J2"] = judge_j2(rest, normal, fast)
+    j["J2"] = judge_j2(rest, normal, fast, walk, slow)
     j["J3"] = judge_j3(normal, fast, j["J2"][0])
     j["J4"] = judge_j4(wcase, base_med, own)
     j["J5"] = judge_j5(bg)
     ov = overall(g1r, g2r, j)
     return {"G1": g1r, "G2": g2r, "J": j, "overall": ov,
-            "measures": {"fast": fast, "normal": normal, "rest": rest, "bg60": bg}}
+            "measures": {"fast": fast, "normal": normal, "rest": rest, "walk": walk, "slow": slow, "bg60": bg}}
 
 
 def load_refs(args, roi, video):
@@ -604,6 +606,7 @@ def results(args):
         roi=args.roi, island_roi=args.island_roi, noise_floor=args.noise_floor, poses_n=args.poses_n, poses=None,
         g1=v("g1_control"), g2=v("g2_calibrate_8hz"), g2_wall=_wall(out, "g2_calibrate_8hz"),
         fast=v("p2_shape_fast"), normal=v("p2_shape_normal"), rest=v("p2_shape_rest"), bg60=v("p2_fast_bg60"),
+        walk=v("p2_shape_walk"), slow=v("p2_shape_slow"),
         baseline=v("j8_still") or v("p0_timer_font") if args.island_roi else None)
     return judge(a)
 
@@ -641,7 +644,7 @@ def main(argv=None):
 
     p = sub.add_parser("judge", help="G1·G2·J1~J5 판정표")
     common(p)
-    for n in ("g1", "g2", "fast", "normal", "rest", "bg60", "baseline"):
+    for n in ("g1", "g2", "fast", "normal", "rest", "walk", "slow", "bg60", "baseline"):
         p.add_argument("--" + n)
     p.add_argument("--g2-wall", type=float)
     p.add_argument("--island-roi", help="섬 폭 측정 영역 x,y,w,h (J4)")

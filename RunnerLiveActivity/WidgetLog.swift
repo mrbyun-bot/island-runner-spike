@@ -42,7 +42,7 @@ enum WidgetLog {
 
     /// 확장 프로세스에서 마스크 폰트가 등록됐는지, 그림을 찾는지 (프로세스마다 한 번)
     static let startupCheck: Void = {
-        let fonts = [SpikeConstants.evenFont, SpikeConstants.oddFont]
+        let fonts = FrameSchedule.allFontNames
             .map { "\($0)=\(UIFont(name: $0, size: 36) != nil)" }
             .joined(separator: " ")
         let images = ["shape_1", "horse_white_still", "horse_white_run_1_L", "runner_white_still"]

@@ -12,7 +12,7 @@ on:
         options: [probe, all, p0, p1, p2, p3]
         default: probe
       include_max:
-        description: "12fps 최고 단계(0.333초)도 찍기 (빠름 합격 뒤에만)"
+        description: "(쓰지 않음) 12fps 최고 단계는 12/1 5단계에서 뺐다"
         type: boolean
         default: false
       screenshots:

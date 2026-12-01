@@ -11,7 +11,8 @@ import Foundation
 
 public struct RunnerAttributes: ActivityAttributes {
     public struct ContentState: Codable, Hashable {
-        /// 0 쉼, 1 보통, 2 빠름, 3 최고(12fps). FrameSchedule.tiers 참고.
+        /// 0 쉼, 1 걷기, 2 느림, 3 보통, 4 빠름 (12/1 5단계). FrameSchedule.tiers 참고.
+        /// 12/1 전 판의 번호(1 보통, 2 빠름, 3 최고)와 뜻이 다르다. 옛 앱이 띄운 활동은 다음 갱신 때 바로잡힌다.
         public var speedTier: Int
         /// 프레임 배치의 기준 시각. 단계를 바꿔도 그대로 둔다(창 배치만 바뀐다). 시작 시각이기도 해서
         /// anchor + 8시간 = 시스템이 활동을 끝내는 시각(남은 시간 표시에 쓴다).

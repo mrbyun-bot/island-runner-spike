@@ -132,26 +132,51 @@ final class CharacterAndSpeedTests: XCTestCase {
         XCTAssertEqual(CharacterChoiceStore.colorKey(for: "pig"), "bodyColor.pig")
     }
 
-    // MARK: 속도 단계 경계 (0~9 쉼, 10~49 보통, 50~79 빠름, 80~ 최고)
+    // MARK: 속도 단계 경계 (12/1 5단계: <10 쉼, 10~ 걷기, 30~ 느림, 50~ 보통, 80~ 빠름)
 
     func testTierBoundaries() {
+        let cases: [(value: Double, tier: Int)] = [
+            (0, 0), (9.9, 0),
+            (10, 1), (29.9, 1),
+            (30, 2), (49.9, 2),
+            (50, 3), (79.9, 3),
+            (80, 4), (100, 4),
+            (-5, 0), (150, 4),
+        ]
+        for c in cases {
+            XCTAssertEqual(SpeedRule.tier(forValue: c.value), c.tier, "값 \(c.value)")
+        }
+        XCTAssertEqual(SpeedRule.tier(forValue: nil), 3, "모르면 보통")
+        XCTAssertEqual(SpeedRule.tier(forValue: Double.nan), 3, "NaN 은 모름과 같음")
+        XCTAssertEqual(SpeedRule.bounds, [10, 30, 50, 80])
+        XCTAssertEqual(SpeedRule.segmentWeights, [10, 20, 20, 30, 20])
+    }
+
+    /// 앱이 실제로 넘기는 정수 % (반올림 값)
+    func testTierBoundariesForIntegerPercent() {
         let cases: [(value: Int, tier: Int)] = [
-            (0, 0), (9, 0),
-            (10, 1), (49, 1),
-            (50, 2), (79, 2),
-            (80, 3), (100, 3),
-            (-5, 0), (150, 3),
+            (9, 0), (10, 1), (29, 1), (30, 2), (49, 2), (50, 3), (79, 3), (80, 4),
         ]
         for c in cases {
             XCTAssertEqual(SpeedRule.tier(forPercent: c.value), c.tier, "값 \(c.value)")
         }
-        XCTAssertEqual(SpeedRule.tier(forPercent: nil), 1, "모르면 보통")
-        XCTAssertEqual(SpeedRule.bounds, [10, 50, 80])
+        XCTAssertEqual(SpeedRule.tier(forPercent: nil), FrameSchedule.normal, "모르면 보통")
+    }
+
+    func testTierNames() {
+        XCTAssertEqual((0..<FrameSchedule.tiers.count).map { SpeedRule.name($0) }, ["쉼", "걷기", "느림", "보통", "빠름"])
+        XCTAssertEqual(SpeedRule.name(-1), "쉼")
+        XCTAssertEqual(SpeedRule.name(9), "빠름")
     }
 
     func testLabelsAndPercentText() {
         XCTAssertEqual(SpeedRule.label(0), "쉼 · 한 바퀴 2초")
-        XCTAssertEqual(SpeedRule.label(1), "보통 · 한 바퀴 1초")
+        XCTAssertEqual(SpeedRule.label(1), "걷기 · 한 바퀴 2초")
+        XCTAssertEqual(SpeedRule.label(2), "느림 · 한 바퀴 1.5초")
+        XCTAssertEqual(SpeedRule.label(3), "보통 · 한 바퀴 1초")
+        XCTAssertEqual(SpeedRule.label(4), "빠름 · 한 바퀴 0.5초")
+        XCTAssertEqual(SpeedRule.secondsText(1.0 / 3.0), "0.33")
+        XCTAssertEqual(SpeedRule.secondsText(0.05), "0.05")
         XCTAssertEqual(SpeedRule.percentText(42), "42%")
         XCTAssertEqual(SpeedRule.percentText(nil), "–")
         XCTAssertEqual(SpeedRule.percentText(130), "100%")

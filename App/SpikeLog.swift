@@ -57,7 +57,7 @@ enum SpikeLog {
             }
         }
         // 앱 Info.plist 의 UIAppFonts 로 등록됐는지 (위젯 확장도 같은 방식으로 등록한다)
-        for name in [SpikeConstants.evenFont, SpikeConstants.oddFont] {
+        for name in FrameSchedule.allFontNames {
             write("font_loaded", "\(name) app=\(UIFont(name: name, size: 36) != nil)")
         }
     }

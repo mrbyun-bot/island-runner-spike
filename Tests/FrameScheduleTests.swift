@@ -4,20 +4,80 @@
 import XCTest
 
 final class FrameScheduleTests: XCTestCase {
-    /// 결정 문서 정의 표: (단계, 한 바퀴 초, 장당 격자 칸, 타이머 글자 수(schedule.py 출력))
-    private let expected: [(tier: Int, loop: Double, holdCells: Int, timers: Int)] = [
-        (0, 2.0, 8, 2),
-        (1, 1.0, 2, 16),
-        (2, 0.5, 1, 32),
-        (3, 1.0 / 3.0, 1, 48),
+    /// 사용자 결정(12/1) 5단계 표: (단계, 한 바퀴 초, 장당 격자 칸, 주기 초, 타이머 글자 수(schedule.py 출력))
+    private let expected: [(tier: Int, loop: Double, holdCells: Int, cycle: Int, timers: Int)] = [
+        (0, 2.0, 8, 2, 2),     // 쉼
+        (1, 2.0, 4, 2, 8),     // 걷기
+        (2, 1.5, 3, 3, 16),    // 느림 (3초 주기)
+        (3, 1.0, 2, 2, 16),    // 보통
+        (4, 0.5, 1, 2, 32),    // 빠름 (가장 많음, 11/28 실기기 확인한 배치 그대로)
     ]
 
     func testLoopAndHoldMatchDecisionTable() {
+        XCTAssertEqual(FrameSchedule.tiers.count, 5)
         for e in expected {
             let p = FrameSchedule.plan(tier: e.tier)
+            XCTAssertEqual(p.gridFPS, 8, "단계 \(e.tier) 격자")
             XCTAssertEqual(p.loopSeconds, e.loop, accuracy: 1e-9, "단계 \(e.tier) 한 바퀴")
             XCTAssertEqual(p.holdCells, e.holdCells, "단계 \(e.tier) 장당 격자 칸")
+            XCTAssertEqual(p.cycleSeconds, e.cycle, "단계 \(e.tier) 주기")
             XCTAssertEqual(p.timerTextCount, e.timers, "단계 \(e.tier) 타이머 글자 수")
+            XCTAssertLessThanOrEqual(p.timerTextCount, 32, "단계 \(e.tier) 가 빠름(32개)보다 많으면 안 됨")
+        }
+        XCTAssertEqual(FrameSchedule.rest, 0)
+        XCTAssertEqual(FrameSchedule.walk, 1)
+        XCTAssertEqual(FrameSchedule.slow, 2)
+        XCTAssertEqual(FrameSchedule.normal, 3)
+        XCTAssertEqual(FrameSchedule.fast, 4)
+    }
+
+    /// 11/27~11/28 에 맥·실기기에서 돈 배치(쉼·보통·빠름)가 5단계로 바뀌면서 달라지지 않았는지.
+    /// 빠름 2초 주기의 첫 두 구간: [0,1) 짝@0 ∧ 홀@1, [8,9) 홀@0 ∧ 짝@1 (schedule.py 출력)
+    func testFastPlanUnchangedFromDeviceRun() {
+        let fast = FrameSchedule.plan(tier: FrameSchedule.fast)
+        XCTAssertEqual(fast.frames[0][0], MaskCell(startCell: 0, endCell: 1, conditions: [
+            TimerCondition(offsetCells: 0, parity: .even), TimerCondition(offsetCells: 1, parity: .odd)]))
+        XCTAssertEqual(fast.frames[0][2], MaskCell(startCell: 8, endCell: 9, conditions: [
+            TimerCondition(offsetCells: 0, parity: .odd), TimerCondition(offsetCells: 1, parity: .even)]))
+        let rest = FrameSchedule.plan(tier: FrameSchedule.rest)
+        XCTAssertEqual(rest.frames[1], [MaskCell(startCell: 8, endCell: 16, conditions: [
+            TimerCondition(offsetCells: 0, parity: .odd)])])
+    }
+
+    /// 느림: 3초 주기, 3나머지 폰트만 쓴다. 첫 구간 [0,3) = R0@0 ∧ R2@3, 프레임 3 의 [6,9) = R0@6 ∧ R0@1
+    func testSlowUsesThreeSecondFonts() {
+        let slow = FrameSchedule.plan(tier: FrameSchedule.slow)
+        XCTAssertEqual(slow.frames[0][0], MaskCell(startCell: 0, endCell: 3, conditions: [
+            TimerCondition(offsetCells: 0, modulus: 3, residue: 0), TimerCondition(offsetCells: 3, modulus: 3, residue: 2)]))
+        XCTAssertEqual(slow.frames[2][0], MaskCell(startCell: 6, endCell: 9, conditions: [
+            TimerCondition(offsetCells: 6, modulus: 3, residue: 0), TimerCondition(offsetCells: 1, modulus: 3, residue: 0)]))
+        var fonts = Set<String>()
+        for cells in slow.frames { for cell in cells { for c in cell.conditions { fonts.insert(c.fontName) } } }
+        XCTAssertEqual(fonts, ["IRMask3R0", "IRMask3R1", "IRMask3R2"])
+        // 2초 주기 단계는 짝홀 폰트만
+        for tier in [FrameSchedule.rest, FrameSchedule.walk, FrameSchedule.normal, FrameSchedule.fast] {
+            for cells in FrameSchedule.plan(tier: tier).frames {
+                for cell in cells {
+                    for c in cell.conditions {
+                        XCTAssertTrue(["IRMaskEven", "IRMaskOdd"].contains(c.fontName), "단계 \(tier) \(c.fontName)")
+                    }
+                }
+            }
+        }
+    }
+
+    func testFontNames() {
+        XCTAssertEqual(TimerCondition(offsetCells: 0, parity: .even).fontName, "IRMaskEven")
+        XCTAssertEqual(TimerCondition(offsetCells: 0, parity: .odd).fontName, "IRMaskOdd")
+        XCTAssertEqual(TimerCondition(offsetCells: 0, modulus: 3, residue: 1).fontName, "IRMask3R1")
+        XCTAssertEqual(SpikeConstants.fontFiles,
+                       ["IRMaskEven.ttf", "IRMaskOdd.ttf", "IRMask3R0.ttf", "IRMask3R1.ttf", "IRMask3R2.ttf"])
+    }
+
+    /// 화면 값 S = floor(w - o) + leadSeconds. leadSeconds 가 모든 주기의 배수여야 나머지가 isOpen 계산과 같다.
+    func testLeadSecondsIsMultipleOfEveryCycle() {
+        for t in FrameSchedule.tiers {
+            XCTAssertEqual(Int(FrameSchedule.leadSeconds) % t.cycleSeconds, 0, t.name)
         }
     }
 
@@ -27,8 +87,8 @@ final class FrameScheduleTests: XCTestCase {
         for tier in 0..<FrameSchedule.tiers.count {
             let p = FrameSchedule.plan(tier: tier)
             let sub = 10
-            let steps = 3 * FrameSchedule.cycleSeconds * p.gridFPS * sub
-            for k in (-FrameSchedule.cycleSeconds * p.gridFPS * sub)..<steps {
+            let steps = 3 * p.cycleSeconds * p.gridFPS * sub
+            for k in (-p.cycleSeconds * p.gridFPS * sub)..<steps {
                 let w = (Double(k) + 0.5) / Double(p.gridFPS * sub)
                 let v = FrameSchedule.visibleFrames(p, elapsed: w)
                 XCTAssertEqual(v, [FrameSchedule.designedFrame(p, elapsed: w)], "단계 \(tier) w=\(w)")
@@ -45,6 +105,8 @@ final class FrameScheduleTests: XCTestCase {
                     XCTAssertTrue((1...2).contains(cell.conditions.count))
                     for c in cell.conditions {
                         XCTAssertTrue((0..<p.gridFPS).contains(c.offsetCells))
+                        XCTAssertEqual(c.modulus, p.cycleSeconds)
+                        XCTAssertTrue((0..<c.modulus).contains(c.residue))
                     }
                 }
             }
@@ -70,7 +132,7 @@ final class FrameScheduleTests: XCTestCase {
 
     func testTierIsClamped() {
         XCTAssertEqual(FrameSchedule.plan(tier: -5).tier, 0)
-        XCTAssertEqual(FrameSchedule.plan(tier: 99).tier, 3)
+        XCTAssertEqual(FrameSchedule.plan(tier: 99).tier, 4)
     }
 
     // MARK: ArtSet (그림 파일 이름)
