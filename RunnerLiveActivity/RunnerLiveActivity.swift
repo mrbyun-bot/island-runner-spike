@@ -38,7 +38,9 @@ struct RunnerLiveActivity: Widget {
             } compactLeading: {
                 sprite(context, place: "compactLeading")
             } compactTrailing: {
-                CompactValue(state: context.state)
+                // 값 글자는 뺐다(사용자 결정 12/3: "숫자는 안 나와도 될 것 같은데").
+                // 세로 알약 기기에서 "29%" 의 % 가 가장자리에 잘렸고, 값은 펼친 화면·잠금 화면에 그대로 있다.
+                EmptyView()
             } minimal: {
                 sprite(context, place: "minimal")
             }
@@ -55,23 +57,6 @@ struct RunnerLiveActivity: Widget {
         return RunnerSprite(tier: context.state.speedTier, anchor: context.state.anchor,
                             art: art, color: context.state.color, mode: context.attributes.mode,
                             size: size)
-    }
-}
-
-/// 축소 오른쪽: 값 "42%". 14pt 반굵게, 지표 색(CPU 주황). 폭을 고정해 값이 바뀌어도 아일랜드 폭이 그대로다.
-/// 숫자 전환 효과는 끈다(깜빡임 조사 중, 왼쪽 캐릭터와 같은 처리).
-struct CompactValue: View {
-    let state: RunnerAttributes.ContentState
-
-    var body: some View {
-        Text(SpeedRule.percentText(state.knownValue))
-            .font(.system(size: 14, weight: .semibold))
-            .monospacedDigit()
-            .foregroundStyle(IR.stageColor(for: state.metric, value: state.knownValue))
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .contentTransition(.identity)
-            .frame(width: SpikeConstants.trailingValueWidth, alignment: .trailing)
     }
 }
 

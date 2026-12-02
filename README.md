@@ -240,7 +240,7 @@ xcrun simctl launch booted com.islandrunner.spike.app -calibrate 8   # G2 교정
 - Live Activity 로 넘기는 값: `ContentState` 에 `metric`·`value`(0~100, 모르면 -1)·`measuredAt` 추가. 옛 형식도 읽게 직접 디코딩한다. App Group 은 무료 계정이라 쓰지 않는다.
 - 갱신 규칙(`App/RunnerModel.swift` 머리말): 단계가 바뀌면 바로(2초 간격 이상), 값이 5%p 이상 움직이면 10초 간격, 그 밖엔 60초마다, 앱이 뒤로 갈 때 한 번. 단계 고정(개발 구역·`-autostart`) 중에는 단계가 바뀔 때만.
 - 앱이 뒤에 있으면 iOS 가 앱을 재워 CPU·메모리·배터리를 더 못 잰다. 아일랜드 확장·잠금 화면에 "9:38 측정 · 앱을 닫으면 값이 멈춤" 을 보이고, 설정 화면 설명에도 적었다.
-- 축소 오른쪽 값 글자는 고정 폭 34pt(`SpikeConstants.trailingValueWidth`). 14pt 반굵게 고정폭 숫자로 "42%" 가 약 29pt 라 20pt 로는 "4…" 로 잘린다. "100%" 는 0.7배까지 줄어든다.
+- 축소 아일랜드 오른쪽(compactTrailing)은 비워 둔다(12/3 사용자 결정, 전에는 값 글자 34pt). 값과 측정 시각은 펼친 아일랜드·잠금 화면에만 있다.
 - 8시간 수명: 앱을 열었을 때 시스템이 8시간으로 끝낸 활동은 다시 열고, 30분 안쪽으로 남았으면 새로 연다. 사용자가 8시간 전에 직접 내린 활동은 다시 열지 않는다.
 - 서명: 각 타깃 `configFiles` → `Config/Signing.xcconfig`(기본: 서명 없음) → `#include? "Local.xcconfig"`(맥북 개인 팀). 클라우드 맥 CI 는 명령줄 값(`CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=`)으로 한 번 더 못 박는다.
 

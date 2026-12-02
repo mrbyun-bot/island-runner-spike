@@ -135,9 +135,6 @@ public enum SpikeConstants {
     public static let compactSize: CGFloat = 36
     /// 확장·잠금 화면 캐릭터 크기(pt). 그림은 @3x 240px.
     public static let largeSize: CGFloat = 80
-    /// 아일랜드 축소 오른쪽 값 글자("42%")의 고정 폭(pt). 값이 바뀌어도 아일랜드 폭이 출렁이지 않게 한다.
-    /// 14pt 반굵게 고정폭 숫자로 "42%" 가 약 29pt 라 20pt 로는 잘린다. 34pt 로 두고 "100%" 는 줄여 맞춘다.
-    public static let trailingValueWidth: CGFloat = 34
     /// Live Activity 최대 수명(애플 문서: 8시간 동안 활성, 그 뒤 시스템이 끝냄)
     public static let activityLifetime: TimeInterval = 8 * 60 * 60
     /// 실행 인자 -mode 로 받을 수 있는 값 (뜻은 Shared/SpriteView.swift 머리말)
