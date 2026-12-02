@@ -9,6 +9,18 @@ struct SettingsView: View {
     @ObservedObject var activity: ActivityController
     @ObservedObject var ads: AdsManager
 
+    /// "광고 상태" 줄을 보일지: 디버그 빌드는 늘, 출시 빌드는 광고 ID 가 구글 테스트 ID 일 때만.
+    static var showAdDiagnostics: Bool {
+        #if DEBUG
+        return true
+        #else
+        return AdDiagnostics.shouldShow(
+            isDebug: false,
+            appID: Bundle.main.object(forInfoDictionaryKey: "GADApplicationIdentifier") as? String,
+            bannerID: AdConfig.bannerID)
+        #endif
+    }
+
     /// 개인정보 처리방침·문의 페이지 (GitHub Pages, 12/2)
     static let privacyURL = URL(string: "https://mrbyun-bot.github.io/island-runner-spike/privacy.html")!
     static let supportURL = URL(string: "https://mrbyun-bot.github.io/island-runner-spike/support.html")!
@@ -75,6 +87,18 @@ struct SettingsView: View {
                     Text("광고")
                 } footer: {
                     Text("맞춤 광고 동의를 바꿀 수 있습니다.")
+                }
+            }
+
+            // 시험 광고 ID 로 만든 빌드(TestFlight 시험판·개발 빌드)에서만 보인다. 실제 광고 ID 빌드에서는 숨는다.
+            if Self.showAdDiagnostics {
+                Section {
+                    Text(ads.diagnostic)
+                        .font(.footnote)
+                        .foregroundStyle(IR.text2)
+                        .textSelection(.enabled)
+                } header: {
+                    Text("광고 상태")
                 }
             }
 

@@ -48,6 +48,8 @@ final class AdsManager: ObservableObject {
     @Published private(set) var canShowAds = false
     /// 설정 탭에 "광고 개인정보 설정" 줄을 보일지
     @Published private(set) var privacyOptionsRequired = false
+    /// 설정 탭 "광고 상태" 한 줄(시험 광고 ID 로 만든 빌드에서만 보임). 원인 찾기용.
+    @Published private(set) var diagnostic = "시작 전"
 
     private var prepared = false
     private var sdkStarted = false
@@ -64,6 +66,7 @@ final class AdsManager: ObservableObject {
         // parameters.debugSettings = debug
         #endif
 
+        diagnostic = "동의 정보 확인 중"
         let updateError: Error? = await withCheckedContinuation { continuation in
             ConsentInformation.shared.requestConsentInfoUpdate(with: parameters) { error in
                 continuation.resume(returning: error)
@@ -71,6 +74,8 @@ final class AdsManager: ObservableObject {
         }
         if let updateError {
             SpikeLog.write("ads_consent_update_fail", String(describing: updateError))
+            let ns = updateError as NSError
+            diagnostic = "동의 정보 실패 · 코드 \(ns.code) · \(AdStatus.umpExplanation(ns.code)) · \(AdStatus.short(ns.localizedDescription))"
         } else {
             do {
                 try await ConsentForm.loadAndPresentIfRequired(from: nil)
@@ -98,7 +103,17 @@ final class AdsManager: ObservableObject {
             startSDKIfNeeded()
         }
         canShowAds = info.canRequestAds && sdkStarted
+        if canShowAds {
+            if diagnostic == "시작 전" || diagnostic.hasPrefix("동의") { diagnostic = "SDK 시작됨 · 배너 요청 대기" }
+        } else {
+            diagnostic = "광고 요청 불가(동의 없음)"
+        }
         SpikeLog.write("ads_state", "canRequestAds=\(info.canRequestAds) privacyOptions=\(privacyOptionsRequired)")
+    }
+
+    /// 배너 쪽(BannerContainer)에서 결과를 알린다.
+    func reportBanner(_ text: String) {
+        diagnostic = text
     }
 
     private func startSDKIfNeeded() {
@@ -136,8 +151,11 @@ struct AdBannerSlot: View {
     var body: some View {
         let size = largeAnchoredAdaptiveBanner(width: max(width, 1))
         let active = ads.canShowAds && width > 0
+        // 광고를 실제로 받은 뒤에만 자리를 연다(12/3: iPhone Duo 에서 빈 자리가 화면 아래를 가렸다).
+        // 받기 전에는 BannerView 를 원래 크기로 두되 높이 0 으로 접어 잘라, 앱 내용을 가리지 않는다.
+        let open = active && loaded
         VStack(spacing: 0) {
-            if ads.canShowAds {
+            if open {
                 Rectangle()
                     .fill(IR.hairline)
                     .frame(height: 0.5)
@@ -149,13 +167,14 @@ struct AdBannerSlot: View {
             }
             ZStack {
                 if active {
-                    BannerContainer(adSize: size, loaded: $loaded)
+                    BannerContainer(adSize: size, loaded: $loaded, onStatus: { ads.reportBanner($0) })
                         .frame(width: size.size.width, height: size.size.height)
                         .opacity(loaded ? 1 : 0)
                 }
             }
             .frame(maxWidth: .infinity)
-            .frame(height: active ? size.size.height : 0)
+            .frame(height: open ? size.size.height : 0, alignment: .top)
+            .clipped()
         }
         .background(IR.background)
         .background {
@@ -174,12 +193,14 @@ struct AdBannerSlot: View {
 private struct BannerContainer: UIViewRepresentable {
     let adSize: AdSize
     @Binding var loaded: Bool
+    let onStatus: (String) -> Void
 
     func makeUIView(context: Context) -> BannerView {
         let banner = BannerView(adSize: adSize)
         banner.adUnitID = AdConfig.bannerID
         banner.delegate = context.coordinator
         banner.load(Request())
+        DispatchQueue.main.async { onStatus("배너 요청 중 · 폭 \(Int(adSize.size.width))pt") }
         return banner
     }
 
@@ -192,18 +213,21 @@ private struct BannerContainer: UIViewRepresentable {
     }
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(loaded: $loaded)
+        Coordinator(loaded: $loaded, onStatus: onStatus)
     }
 
     final class Coordinator: NSObject, BannerViewDelegate {
         var loaded: Binding<Bool>
+        let onStatus: (String) -> Void
 
-        init(loaded: Binding<Bool>) {
+        init(loaded: Binding<Bool>, onStatus: @escaping (String) -> Void) {
             self.loaded = loaded
+            self.onStatus = onStatus
         }
 
         func bannerViewDidReceiveAd(_ bannerView: BannerView) {
             loaded.wrappedValue = true
+            onStatus("광고 받음 · \(Int(bannerView.adSize.size.width))×\(Int(bannerView.adSize.size.height))pt")
         }
 
         func bannerView(_ bannerView: BannerView, didFailToReceiveAdWithError error: Error) {
@@ -212,6 +236,9 @@ private struct BannerContainer: UIViewRepresentable {
             // 다시 시도하는지는 확인 못 함. 안 되면 다음에 앱을 열 때(뷰를 새로 만들 때) 다시 요청한다.
             loaded.wrappedValue = false
             SpikeLog.write("ads_banner_fail", error.localizedDescription)
+            let ns = error as NSError
+            let explain = AdStatus.isGoogleAdsDomain(ns.domain) ? AdStatus.gadExplanation(ns.code) : ns.domain
+            onStatus("광고 실패 · 코드 \(ns.code) · \(explain) · \(AdStatus.short(ns.localizedDescription))")
         }
     }
 }
