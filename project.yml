@@ -88,6 +88,7 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+        UIRequiresFullScreen: true
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         # 앱 미리보기도 같은 마스크 폰트를 쓴다
@@ -165,6 +166,9 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
         PRODUCT_NAME: IslandRunner
+        # 아이폰 전용. XcodeGen 의 iOS 앱 기본값(1,2 = 아이폰+아이패드)이 프로젝트 설정을 덮어서 타깃에 다시 적는다.
+        # 아이패드가 들어가면 업로드 때 "세로만 지원" 이 거절된다(12/2 업로드 오류).
+        TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_IDENTITY: "$(inherited)"
         COMPRESS_PNG_FILES: "NO"
         STRIP_PNG_TEXT: "YES"
@@ -242,6 +246,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).LiveActivity
+        TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_NAME: RunnerLiveActivity
         APPLICATION_EXTENSION_API_ONLY: "YES"
         CODE_SIGN_IDENTITY: "$(inherited)"
