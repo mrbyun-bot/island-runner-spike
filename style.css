@@ -1,0 +1,147 @@
+/* 아일랜드 러너 안내 페이지. 앱과 같은 검정 무대 + 계기판 색(Shared/Theme.swift). */
+:root {
+  --bg: #000000;
+  --surface: #161616;
+  --line: #2E2E2E;
+  --text: #F4F1EA;
+  --text2: #A39F97;
+  --text3: #8A867F;
+  --accent: #FF9F0A;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+
+.wrap { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+
+/* 맨 위 줄 */
+.top {
+  border-bottom: 1px solid var(--line);
+}
+.top .wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.brand svg { width: 28px; height: 28px; }
+.top nav { display: flex; gap: 16px; font-size: 14px; }
+.top nav a { color: var(--text2); text-decoration: none; }
+.top nav a:hover, .top nav a[aria-current="page"] { color: var(--text); }
+
+main { padding: 32px 0 56px; }
+
+h1 { font-size: 28px; line-height: 1.3; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--text3);
+  margin: 40px 0 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+h3 { font-size: 16px; margin: 24px 0 4px; }
+p { margin: 0 0 12px; }
+.lead { color: var(--text2); margin-bottom: 24px; }
+.meta { font-family: var(--mono); font-size: 13px; color: var(--text3); }
+
+/* 아일랜드 모형: 검정 알약 안에 선 사람 + 값 */
+.island {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 18px 0 10px;
+  border-radius: 22px;
+  background: #000;
+  outline: 1px solid var(--line);
+  margin: 8px 0 28px;
+}
+.island .runner { width: 36px; height: 36px; position: relative; }
+.island .runner svg { position: absolute; inset: 0; width: 36px; height: 36px; opacity: 0; }
+.island .runner svg:first-child { opacity: 1; }
+.island .val {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  color: var(--accent);
+}
+.island .val small { color: var(--text3); font-size: 11px; margin-right: 4px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .island .runner svg { animation: frame 0.5s steps(1) infinite; }
+  .island .runner svg:nth-child(1) { animation-delay: 0s; }
+  .island .runner svg:nth-child(2) { animation-delay: -0.375s; }
+  .island .runner svg:nth-child(3) { animation-delay: -0.25s; }
+  .island .runner svg:nth-child(4) { animation-delay: -0.125s; }
+}
+@keyframes frame {
+  0% { opacity: 1; }
+  25% { opacity: 0; }
+  100% { opacity: 0; }
+}
+
+/* 계기판 표 */
+.spec { display: grid; grid-template-columns: 9em 1fr; margin: 0; border-top: 1px solid var(--line); }
+.spec dt, .spec dd { margin: 0; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.spec dt { color: var(--text2); font-size: 14px; padding-right: 12px; }
+@media (max-width: 480px) {
+  .spec { grid-template-columns: 1fr; }
+  .spec dt { border-bottom: 0; padding-bottom: 0; }
+  .spec dd { padding-top: 2px; }
+}
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0 16px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 8px 8px 0; border-bottom: 1px solid var(--line); }
+th { color: var(--text2); font-weight: 600; }
+.table-scroll { overflow-x: auto; }
+
+ol, ul { padding-left: 1.3em; margin: 0 0 12px; }
+li { margin: 2px 0; }
+
+.faq details { border-bottom: 1px solid var(--line); padding: 12px 0; }
+.faq summary { cursor: pointer; font-weight: 600; list-style-position: outside; }
+.faq details p { margin: 8px 0 0; color: var(--text); }
+
+.contact {
+  font-family: var(--mono);
+  font-size: 15px;
+  background: var(--surface);
+  border-left: 3px solid var(--accent);
+  padding: 10px 14px;
+  margin: 8px 0 16px;
+}
+
+.lang { font-size: 14px; color: var(--text2); }
+
+footer { border-top: 1px solid var(--line); color: var(--text3); font-size: 13px; padding: 20px 0 32px; }
+footer p { margin: 0 0 6px; }
+
+.table-scroll table { min-width: 640px; }
+td:first-child { white-space: nowrap; padding-right: 12px; }
