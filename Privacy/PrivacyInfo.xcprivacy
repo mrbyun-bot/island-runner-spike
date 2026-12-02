@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  아일랜드 러너 앱·위젯 확장의 개인정보 매니페스트 (project.yml 이 두 타깃에 모두 넣는다).
+  이 파일은 "우리 코드"가 하는 일만 적는다. 구글 광고 SDK(GoogleMobileAds 13.12.0)는 SDK 안에 자기 매니페스트가
+  있고(기기 ID·대략 위치·광고 데이터 등 7종, 시스템 가동 시간·UserDefaults·디스크 공간 API), Xcode 가 Archive 때 합쳐
+  개인정보 보고서(Organizer > Generate Privacy Report)를 만든다.
+
+  우리 코드가 쓰는 "사유가 필요한 API" (애플 문서 Describing use of required reason API)
+    UserDefaults  CA92.1  앱 자신만 읽고 쓰는 설정(고른 색, 지표, 마지막 측정값). App Group 없음.
+  확인했지만 해당 없음
+    CPU   host_processor_info, 메모리 host_statistics64, ProcessInfo.physicalMemory, 배터리 UIDevice.batteryLevel
+          → 애플 목록(파일 시각·시스템 가동 시간·디스크 공간·활성 키보드·UserDefaults)에 없다.
+    파일 속성 attributesOfItem(atPath:) 는 App/SpikeLog.swift 의 디버그 빌드 전용 코드에만 있다(출시 바이너리에 없음).
+  추적 안 함, 우리 코드가 밖으로 보내는 데이터 없음(서버 없음, 측정값은 기기 안에만).
+-->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

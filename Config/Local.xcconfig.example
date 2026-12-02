@@ -1,11 +1,24 @@
-// 맥북 실기기 빌드용 서명. 이 파일을 같은 폴더에 Local.xcconfig 라는 이름으로 복사한 뒤
-// <본인 팀 ID> 를 Personal Team 의 팀 ID(영문·숫자 10자리)로 바꾼다.
+// 맥북 빌드용 개인 설정. 이 파일을 같은 폴더에 Local.xcconfig 라는 이름으로 복사한 뒤 < > 자리를 바꾼다.
 //   cp Config/Local.xcconfig.example Config/Local.xcconfig
-// 팀 ID 확인: Xcode > Settings > Accounts > 내 Apple ID > 오른쪽 Team 목록의 "(Personal Team)"
-// (자세한 순서는 README "맥북에서 실기기로 확인하기")
-// Local.xcconfig 는 .gitignore 에 있어 git 에 올라가지 않는다.
+//   open -e Config/Local.xcconfig
+// Local.xcconfig 는 .gitignore 에 있어 git 에 올라가지 않는다. 팀 ID·AdMob ID 를 저장소·문서·대화에 적지 않는다.
+// 자세한 순서: docs/MAC_RELEASE.md
 
-DEVELOPMENT_TEAM = <본인 팀 ID>
+// 1) 서명 팀: 유료 개발자 프로그램(개인) 팀 ID, 영문·숫자 10자리.
+//    찾는 곳: https://developer.apple.com/account > Membership details > Team ID
+DEVELOPMENT_TEAM = <팀 ID>
 CODE_SIGN_STYLE = Automatic
 CODE_SIGN_IDENTITY = Apple Development
 CODE_SIGNING_ALLOWED = YES
+
+// 2) AdMob 실제 ID (https://apps.admob.com 에서 앱과 배너 광고 단위를 만든 뒤). 출시(Archive) 전에 반드시.
+//    값을 받으면 아래 두 줄 맨 앞의 // 를 지우고 < > 자리를 바꾼다. 앱 ID 는 물결(~), 광고 단위 ID 는 빗금(/)이 들어간다.
+//    // 가 붙은 채면 구글 테스트 ID 로 빌드된다(아이폰 실행은 되고, Archive 는 멈춘다).
+// ADMOB_APP_ID = <ca-app-pub-...~...>
+// ADMOB_BANNER_ID = <ca-app-pub-.../...>
+
+// 3) (필요할 때만) 같은 버전 1.0 을 TestFlight 에 다시 올릴 때 빌드 번호를 올린다. 2, 3, 4 ... 처음 올릴 때는 그대로 두기.
+// CURRENT_PROJECT_VERSION = 2
+
+// 4) (필요할 때만) 번들 ID 가 이미 쓰인다는 오류가 날 때만. 바꾸면 위젯·테스트 ID 도 따라 바뀐다.
+// APP_BUNDLE_ID = com.mrbyun.islandrunner

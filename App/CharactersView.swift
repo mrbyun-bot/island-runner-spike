@@ -3,6 +3,10 @@
 // 몸 색 줄은 스펙에 없어 같은 방향(검정 무대 안, 뼈색 글자, 선택은 주황 고리)으로 더했다.
 // MVP 라 구매는 없다. 잠긴 칸은 미리보기만 되고, 팩 시트의 구매 버튼은 꺼진 자리만 있다.
 // 그림 파일이 아직 없는 캐릭터(ArtFiles.isAvailable == false, 예: 16라운드 전 사람)는 "준비 중" 칸으로 보이고 누를 수 없다.
+//
+// 1.0(12/2): 캐릭터가 선 사람 하나뿐이라(CharacterCatalog.isSingle) 이 탭은 "색 고르기" 화면이 된다.
+//   위 무대(미리보기·속도 5칸) + 아래 색 9칸(그 색으로 그린 선 사람 정지 그림 + 색 이름). 팩 칸·"이 캐릭터로" 버튼은 숨긴다.
+//   캐릭터를 다시 늘리면 코드를 고치지 않아도 예전 모양으로 돌아간다.
 
 import SwiftUI
 
@@ -33,23 +37,33 @@ struct CharactersView: View {
                 PreviewStage(character: shown,
                              color: shownColor,
                              isSelected: shown.id == model.selectedCharacterID,
+                             single: CharacterCatalog.isSingle,
                              tier: previewTier ?? model.tier,
                              onTier: { previewTier = $0 },
                              onColor: { color in Task { await model.selectColor(color) } },
                              onChoose: { choose(shown) },
                              onOpenPack: { sheetPack = shown.pack })
 
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(PackID.allCases) { pack in
-                        packSection(pack)
+                if CharacterCatalog.isSingle {
+                    ColorGrid(characterID: model.selectedCharacterID,
+                              selected: model.selectedColorID,
+                              columns: columns,
+                              onSelect: { color in Task { await model.selectColor(color) } })
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 24)
+                } else {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(PackID.allCases) { pack in
+                            packSection(pack)
+                        }
                     }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 24)
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 24)
             }
         }
         .background(IR.background)
-        .navigationTitle("캐릭터")
+        .navigationTitle(CharacterCatalog.isSingle ? "색 고르기" : "캐릭터")
         .navigationBarTitleDisplayMode(.large)
         .sensoryFeedback(.selection, trigger: model.selectedCharacterID)
         .sensoryFeedback(.selection, trigger: model.selectedColorID)
@@ -137,6 +151,8 @@ struct PreviewStage: View {
     let character: CharacterInfo
     let color: String
     let isSelected: Bool
+    /// 캐릭터가 하나뿐인지. true 면 이름 아래 줄에 색 이름을 보이고, 색 점 줄·고르기 버튼은 숨긴다(아래 색 칸이 대신함).
+    var single: Bool = false
     let tier: Int
     let onTier: (Int) -> Void
     let onColor: (String) -> Void
@@ -160,8 +176,8 @@ struct PreviewStage: View {
                         .padding(.top, 4)
                 }
             }
-            // 몸 색은 고른 캐릭터에만 바꿀 수 있다(잠긴 캐릭터 미리보기 중에는 숨김)
-            if isSelected {
+            // 몸 색은 고른 캐릭터에만 바꿀 수 있다(잠긴 캐릭터 미리보기 중에는 숨김). 캐릭터가 하나면 아래 색 칸이 대신한다.
+            if isSelected && !single {
                 BodyColorPicker(characterID: character.id, selected: color, onSelect: onColor)
             }
             HStack(spacing: 8) {
@@ -188,13 +204,16 @@ struct PreviewStage: View {
     }
 
     private var statusLine: String {
+        if single { return "몸 색 · \(BodyColorCatalog.info(color)?.name ?? "")" }
         if !character.isFree { return "미리보기 · \(character.pack.title)" }
         return isSelected ? "사용 중" : "무료"
     }
 
     @ViewBuilder
     private var actionButton: some View {
-        if !character.isFree {
+        if single {
+            EmptyView()
+        } else if !character.isFree {
             Button("\(character.pack.title) 보기", action: onOpenPack)
                 .buttonStyle(StageButtonStyle(primary: true))
         } else if !isSelected {
@@ -289,6 +308,92 @@ struct ColorDot: View {
                 .fill(Color(uiColor: IR.hex(hex)))
                 .frame(width: 24, height: 24)
         }
+    }
+}
+
+// MARK: - 색 칸 (캐릭터가 하나일 때)
+
+/// 몸 색 9칸. 칸마다 그 색으로 그린 정지 그림과 색 이름. 고른 칸은 주황 테두리와 체크.
+/// 그 색 그림이 번들에 없으면 "준비 중"으로 흐리게 보이고 누를 수 없다.
+struct ColorGrid: View {
+    let characterID: String
+    let selected: String
+    let columns: [GridItem]
+    let onSelect: (String) -> Void
+
+    var body: some View {
+        let available = ArtFiles.availableColors(for: characterID)
+        VStack(alignment: .leading, spacing: 8) {
+            Text("몸 색")
+                .font(.headline)
+                .foregroundStyle(IR.text1)
+                .padding(.top, 20)
+            LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
+                ForEach(BodyColorCatalog.all) { color in
+                    let canUse = available.contains(color.id)
+                    let isOn = color.id == selected
+                    Button {
+                        onSelect(color.id)
+                    } label: {
+                        ColorTile(characterID: characterID, color: color, isOn: isOn, canUse: canUse)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!canUse)
+                    .accessibilityLabel(canUse ? color.name : "\(color.name), 준비 중")
+                    .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : [.isButton])
+                }
+            }
+        }
+    }
+}
+
+struct ColorTile: View {
+    let characterID: String
+    let color: BodyColor
+    let isOn: Bool
+    let canUse: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ZStack(alignment: .topTrailing) {
+                ZStack {
+                    IR.stage
+                    if canUse {
+                        SpriteImage(name: CharacterCatalog.fileName(id: characterID, color: color.id,
+                                                                    pose: "still", large: true),
+                                    size: 72)
+                    } else {
+                        Text("준비 중")
+                            .font(.footnote)
+                            .foregroundStyle(IR.stageText3)
+                    }
+                }
+                .aspectRatio(1, contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12)
+                        .strokeBorder(isOn ? IR.accent : IR.stageEdge, lineWidth: isOn ? 2 : 0.5)
+                }
+                if isOn {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(IR.accentInk)
+                        .frame(width: 22, height: 22)
+                        .background(Circle().fill(IR.accent))
+                        .padding(8)
+                }
+            }
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(Color(uiColor: IR.hex(color.hex)))
+                    .frame(width: 10, height: 10)
+                Text(color.name)
+                    .font(.subheadline.weight(isOn ? .semibold : .regular))
+                    .foregroundStyle(canUse ? IR.text1 : IR.text3)
+                    .lineLimit(1)
+            }
+        }
+        .contentShape(Rectangle())
     }
 }
 

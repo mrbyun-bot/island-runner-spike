@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """그림 파일 점검. Shared/Characters.swift 의 캐릭터 id·몸 색 id 를 읽어 실제 파일과 대조한다.
 
-  python3 tools/check_art_files.py            캐릭터 5종 × 9색 + 시험용 hamster·shape 모두 점검
-  python3 tools/check_art_files.py pig deer   몇 가지만 (캐릭터 id, hamster, shape)
+  python3 tools/check_art_files.py            캐릭터(1.0 은 선 사람 1종) × 9색 + 시험용 shape 모두 점검
+  python3 tools/check_art_files.py stick      몇 가지만 (캐릭터 id, shape)
   python3 tools/check_art_files.py --strict   그림이 아직 없는 캐릭터(준비 중)도 실패로 본다
 
 파일 규칙 (Shared/Characters.swift CharacterCatalog.fileName 과 같다. 바꾸면 같이 바꾼다)
@@ -26,7 +26,7 @@ FRAMES = ROOT / "Assets" / "frames"
 CHAR_DIR = FRAMES / "characters"
 CATALOG = ROOT / "Shared" / "Characters.swift"
 POSES = ["run_1", "run_2", "run_3", "run_4", "rest_1", "rest_2", "still"]
-DEV_ARTS = ["hamster", "shape"]
+DEV_ARTS = ["shape"]  # 옛 햄스터(hamster)는 12/2 출시 정리 때 지움
 SMALL, LARGE = 108, 240
 
 
@@ -48,10 +48,6 @@ def names_for(cid, color):
 
 
 def dev_required(art):
-    if art == "hamster":
-        names = [f"hamsterold_run_{i}" for i in range(1, 5)] + ["hamsterold_rest_1", "hamsterold_rest_2",
-                                                                 "hamsterold_still", "hamsterold_bg"]
-        return {n: SMALL for n in names}
     if art == "shape":
         return {f"shape_{i}": SMALL for i in range(1, 5)}
     raise KeyError(art)
@@ -136,6 +132,13 @@ def main(argv):
             notes.append(f"[{art}] 기본색 {want}·{default_color} 그림이 없어 {ok_colors[0]} 로 보임")
     if default_char in ready and default_color not in ready[default_char]:
         problems.append(f"기본 캐릭터 {default_char} 의 기본색 {default_color} 그림이 없음(처음 화면이 빈다)")
+
+    # Assets/frames 맨 위에 시험용 도형 말고 다른 PNG 가 남아 있으면(지운 햄스터 등) 알린다
+    if not argv:
+        allowed_top = {f"{n}@3x.png" for a in DEV_ARTS for n in dev_required(a)}
+        for p in sorted(FRAMES.glob("*.png")):
+            if p.name not in allowed_top and not p.name.startswith("preview-"):
+                problems.append(f"쓰지 않는 그림(번들에 들어감): {p.relative_to(ROOT)}")
 
     for fname, paths in bundle_names().items():
         if len(paths) > 1:

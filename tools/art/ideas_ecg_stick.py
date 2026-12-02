@@ -1,6 +1,6 @@
+# 12/1 아이디어 6종(심전도·점 뱀·달리는 숫자·불꽃·종이비행기·선 사람) SVG 생성기.
+# 예전에는 /tmp 의 사람 생성기(gen)를 불러왔으나 이 파일에서는 쓰지 않아 뺐다(12/2, 앱 아이콘 스크립트가 이 파일을 import).
 import math, sys
-sys.path.insert(0,'/tmp/r9/person')
-import gen
 def F(v): return f"{v:.1f}"
 # ---------- 1 ECG ----------
 def ecg_shape(x0,amp=1.0):

@@ -185,7 +185,7 @@ struct LiveActivityRow: View {
     @ViewBuilder
     private var detail: some View {
         if !activity.activitiesEnabled {
-            Text("iPhone 설정 > 러너 스파이크에서 켜 주세요")
+            Text("iPhone 설정 > 아일랜드 러너에서 켜 주세요")
         } else if activity.isRunning, let endsAt = model.activityEndsAt {
             let soon = endsAt.timeIntervalSinceNow < 30 * 60
             Text("잠금 화면에도 보임 · \(remainingText(until: endsAt)) 남음")

@@ -111,7 +111,7 @@ jobs:
           # 시계·배터리 표시를 고정해 G1 대조 영상에 변화가 끼지 않게 한다
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 \
             --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 || true
-          APP="$DERIVED/Build/Products/Debug-iphonesimulator/SpikeApp.app"
+          APP="$DERIVED/Build/Products/Debug-iphonesimulator/IslandRunner.app"
           ls -la "$APP" "$APP/PlugIns" | tee "$OUT/app-bundle.txt"
           ls -la "$APP"/PlugIns/*.appex | tee -a "$OUT/app-bundle.txt"
           plutil -p "$APP/Info.plist" > "$OUT/app-info-plist.txt"
@@ -131,12 +131,12 @@ jobs:
         run: |
           UDID="${{ steps.device.outputs.udid }}"
           if [ -n "$UDID" ]; then
-            DATA="$(xcrun simctl get_app_container "$UDID" com.islandrunner.spike.app data 2>/dev/null || true)"
+            DATA="$(xcrun simctl get_app_container "$UDID" com.mrbyun.islandrunner data 2>/dev/null || true)"
             if [ -n "$DATA" ] && [ -f "$DATA/Documents/spike-log.txt" ]; then
               cp "$DATA/Documents/spike-log.txt" "$OUT/app-log.txt"
             fi
             # 확장 파일 로그: 확장 전용 데이터 폴더의 Documents/widget-log.txt (RunnerLiveActivity/WidgetLog.swift)
-            EXT_DATA="$(xcrun simctl get_app_container "$UDID" com.islandrunner.spike.app.liveactivity data 2>/dev/null || true)"
+            EXT_DATA="$(xcrun simctl get_app_container "$UDID" com.mrbyun.islandrunner.LiveActivity data 2>/dev/null || true)"
             echo "get_app_container(appex)=${EXT_DATA:-없음}" > "$OUT/widget-log-where.txt"
             find "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data" -name widget-log.txt 2>/dev/null \
               | tee -a "$OUT/widget-log-where.txt" | head -1 | while read -r f; do cp "$f" "$OUT/widget-log.txt"; done || true

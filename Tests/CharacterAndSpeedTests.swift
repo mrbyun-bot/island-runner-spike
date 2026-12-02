@@ -4,14 +4,20 @@
 import XCTest
 
 final class CharacterAndSpeedTests: XCTestCase {
-    // MARK: 캐릭터 목록 (11/30 확정: 말·치타·돼지·사슴·사람)
+    // MARK: 캐릭터 목록 (12/2 1.0 출시판: 선 사람 하나)
 
-    func testFiveCharactersWithUniqueIDs() {
+    func testCatalogForLaunch() {
         let ids = CharacterCatalog.all.map { $0.id }
-        XCTAssertEqual(ids, ["ecg", "stick", "horse", "cheetah", "pig", "deer", "runnerm", "runnerf"])
+        XCTAssertEqual(ids, ["stick"])
+        XCTAssertTrue(CharacterCatalog.isSingle)
         XCTAssertEqual(Set(ids).count, ids.count, "id 중복")
         XCTAssertEqual(CharacterCatalog.info(CharacterCatalog.defaultID)?.isFree, true, "기본 캐릭터는 무료여야 한다")
-        XCTAssertEqual(CharacterCatalog.defaultID, "ecg")
+        XCTAssertEqual(CharacterCatalog.defaultID, "stick")
+        XCTAssertEqual(CharacterCatalog.info("stick")?.name, "선 사람")
+        // 지운 캐릭터는 목록에 없다(그림이 번들에 없으므로)
+        for gone in ["ecg", "horse", "cheetah", "pig", "deer", "runnerm", "runnerf", "hamster"] {
+            XCTAssertNil(CharacterCatalog.info(gone), gone)
+        }
         for character in CharacterCatalog.all {
             XCTAssertFalse(character.name.isEmpty)
             XCTAssertEqual(character.isFree, character.pack == .free)
@@ -32,8 +38,8 @@ final class CharacterAndSpeedTests: XCTestCase {
             XCTAssertFalse(color.name.isEmpty)
             XCTAssertLessThanOrEqual(color.hex, 0xFFFFFF)
         }
-        // 기본색(사용자 확정 2026-11-30): 치타 캐러멜, 돼지 장미, 나머지 흰색
-        let expected = ["ecg": "mint", "stick": "white", "horse": "white", "cheetah": "caramel", "pig": "rose", "deer": "white", "runnerm": "sky", "runnerf": "sky"]
+        // 선 사람 기본색 흰색
+        let expected = ["stick": "white"]
         for character in CharacterCatalog.all {
             XCTAssertEqual(CharacterCatalog.defaultColor(for: character.id), expected[character.id], character.id)
         }
@@ -67,7 +73,7 @@ final class CharacterAndSpeedTests: XCTestCase {
         }
         // 캐릭터·색끼리 파일 이름이 겹치면 번들(평평하게 복사)에서 충돌한다. 시험용 그림 이름과도 겹치면 안 된다.
         let every = CharacterCatalog.all.flatMap { CharacterCatalog.fileNames(id: $0.id) }
-        XCTAssertEqual(every.count, 5 * 9 * 14)
+        XCTAssertEqual(every.count, CharacterCatalog.all.count * 9 * 14)
         XCTAssertEqual(Set(every).count, every.count)
         let dev = ArtSet.devArts.flatMap { ArtSet.requiredNames(art: $0) }
         XCTAssertTrue(Set(every).isDisjoint(with: dev))
@@ -87,27 +93,26 @@ final class CharacterAndSpeedTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: suite) }
         let store = CharacterChoiceStore(defaults: defaults)
         // 처음에는 캐릭터 기본색(흰색)
-        XCTAssertEqual(store.color(for: "pig"), "white")
-        XCTAssertTrue(store.setColor("rose", for: "pig"))
-        XCTAssertTrue(store.setColor("caramel", for: "cheetah"))
-        // 새로 만든 저장소(앱을 다시 켠 것과 같음)에서도 캐릭터마다 따로 복원
+        XCTAssertEqual(store.color(for: "stick"), "white")
+        XCTAssertTrue(store.setColor("rose", for: "stick"))
+        // 새로 만든 저장소(앱을 다시 켠 것과 같음)에서도 복원
         let reopened = CharacterChoiceStore(defaults: defaults)
-        XCTAssertEqual(reopened.color(for: "pig"), "rose")
-        XCTAssertEqual(reopened.color(for: "cheetah"), "caramel")
-        XCTAssertEqual(reopened.color(for: "horse"), "white")
-        XCTAssertEqual(defaults.string(forKey: CharacterChoiceStore.colorKey(for: "pig")), "rose")
+        XCTAssertEqual(reopened.color(for: "stick"), "rose")
+        XCTAssertEqual(defaults.string(forKey: CharacterChoiceStore.colorKey(for: "stick")), "rose")
+        XCTAssertTrue(store.setColor("mugwort", for: "stick"))
+        XCTAssertEqual(CharacterChoiceStore(defaults: defaults).color(for: "stick"), "mugwort")
     }
 
     func testInvalidColorIsRejectedAndIgnored() {
         let (defaults, suite) = freshDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }
         let store = CharacterChoiceStore(defaults: defaults)
-        XCTAssertFalse(store.setColor("gold", for: "pig"), "목록에 없는 색은 저장하지 않는다")
-        XCTAssertFalse(store.setColor("rose", for: "turtle"), "목록에 없는 캐릭터는 저장하지 않는다")
-        XCTAssertEqual(store.color(for: "pig"), "white")
+        XCTAssertFalse(store.setColor("gold", for: "stick"), "목록에 없는 색은 저장하지 않는다")
+        XCTAssertFalse(store.setColor("rose", for: "pig"), "목록에 없는 캐릭터(12/2 에 뺌)는 저장하지 않는다")
+        XCTAssertEqual(store.color(for: "stick"), "white")
         // 옛 버전·손으로 넣은 잘못된 값이 있어도 기본색으로
-        defaults.set("gold", forKey: CharacterChoiceStore.colorKey(for: "deer"))
-        XCTAssertEqual(store.color(for: "deer"), "white")
+        defaults.set("gold", forKey: CharacterChoiceStore.colorKey(for: "stick"))
+        XCTAssertEqual(store.color(for: "stick"), "white")
     }
 
     func testCharacterSaveAndRestore() {
@@ -115,15 +120,17 @@ final class CharacterAndSpeedTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: suite) }
         let store = CharacterChoiceStore(defaults: defaults)
         XCTAssertEqual(store.characterID(), CharacterCatalog.defaultID)
-        store.setCharacterID("deer")
-        XCTAssertEqual(CharacterChoiceStore(defaults: defaults).characterID(), "deer")
-        // 그림이 없는(준비 중) 캐릭터가 저장돼 있으면 기본 캐릭터
-        store.setCharacterID("runnerf")
-        XCTAssertEqual(store.characterID(isUsable: { $0 != "runnerf" }), CharacterCatalog.defaultID)
-        XCTAssertEqual(store.characterID(isUsable: { _ in true }), "runnerf")
-        // 7라운드 id(turtle)가 남아 있으면 기본 캐릭터
-        defaults.set("turtle", forKey: CharacterChoiceStore.characterKey)
-        XCTAssertEqual(store.characterID(), CharacterCatalog.defaultID)
+        store.setCharacterID("stick")
+        XCTAssertEqual(CharacterChoiceStore(defaults: defaults).characterID(), "stick")
+        // 이전 판에서 심전도·말을 골라 두었던 사용자도 선 사람으로(지운 캐릭터)
+        for old in ["ecg", "horse", "runnerf", "turtle"] {
+            defaults.set(old, forKey: CharacterChoiceStore.characterKey)
+            XCTAssertEqual(store.characterID(), CharacterCatalog.defaultID, old)
+        }
+        // 저장된 캐릭터의 그림이 번들에 없으면(isUsable false) 기본 캐릭터
+        store.setCharacterID("stick")
+        XCTAssertEqual(store.characterID(isUsable: { _ in true }), "stick")
+        XCTAssertEqual(store.characterID(isUsable: { _ in false }), CharacterCatalog.defaultID)
     }
 
     func testStoreKeysAreStable() {
@@ -147,6 +154,7 @@ final class CharacterAndSpeedTests: XCTestCase {
             XCTAssertEqual(SpeedRule.tier(forValue: c.value), c.tier, "값 \(c.value)")
         }
         XCTAssertEqual(SpeedRule.tier(forValue: nil), 3, "모르면 보통")
+        // (30~49.9 가 느림인 것은 slowTierEnabled 가 true 일 때. false 로 바꾸면 이 테스트의 느림 줄을 걷기로 고친다)
         XCTAssertEqual(SpeedRule.tier(forValue: Double.nan), 3, "NaN 은 모름과 같음")
         XCTAssertEqual(SpeedRule.bounds, [10, 30, 50, 80])
         XCTAssertEqual(SpeedRule.segmentWeights, [10, 20, 20, 30, 20])

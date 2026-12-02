@@ -9,5 +9,12 @@ CODE_SIGN_STYLE = Manual
 CODE_SIGN_IDENTITY = -
 DEVELOPMENT_TEAM =
 
+// AdMob ID 기본값 = 구글 공식 테스트 ID (https://developers.google.com/admob/ios/test-ads).
+// 실제 ID 는 저장소에 넣지 않는다. 출시(Archive) 전에 Local.xcconfig 에 실제 값을 넣는다(예시: Local.xcconfig.example).
+// Archive 때 테스트 ID 가 남아 있으면 빌드가 멈춘다(project.yml preBuildScripts "AdMob ID 점검").
+// 주의: xcconfig 에서는 // 뒤가 주석이다. AdMob ID 의 / 는 하나라 괜찮다.
+ADMOB_APP_ID = ca-app-pub-3940256099942544~1458002511
+ADMOB_BANNER_ID = ca-app-pub-3940256099942544/2435281174
+
 // 있으면 읽고 없으면 넘어간다(#include? 의 물음표). 뒤에 읽은 값이 앞의 값을 덮는다.
 #include? "Local.xcconfig"

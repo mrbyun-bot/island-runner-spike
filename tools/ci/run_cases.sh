@@ -9,7 +9,7 @@
 #   단계 번호(-speedTier, islandrunner://tier/N): 0 쉼, 1 걷기, 2 느림, 3 보통, 4 빠름 (12/1 전에는 1 보통, 2 빠름)
 #   SCREENSHOTS: true 면 녹화와 같이 0.3~0.7초 무작위 간격 연속 스크린샷
 #
-# 순서: G1 대조 → G2 교정 → P0(짝홀 폰트, 3나머지 폰트) → P1 → P2(5단계, J6 단계 바꾸기, J5 뒤 60초) → P3(햄스터, J8 정지)
+# 순서: G1 대조 → G2 교정 → P0(짝홀 폰트, 3나머지 폰트) → P1 → P2(5단계, J6 단계 바꾸기, J5 뒤 60초) → P3(선 사람, J8 정지)
 # 남기는 것 (OUT_DIR 아래)
 #   video/<케이스>.mp4         simctl recordVideo (kill -INT 로 끝냄)
 #   shots/<케이스>/NNNN.png    연속 스크린샷, shots.csv 에 찍기 전·후 호스트 시각
@@ -23,7 +23,7 @@ set -uo pipefail
 set -m
 
 UDID="$1"; OUT="$2"; STAGE="${3:-all}"; INCLUDE_MAX="${4:-false}"; SHOTS="${5:-true}"
-BUNDLE="com.islandrunner.spike.app"
+BUNDLE="com.mrbyun.islandrunner"  # project.yml APP_BUNDLE_ID (12/2 정식 ID)
 SETTINGS="com.apple.Preferences"
 mkdir -p "$OUT/video" "$OUT/shots"
 echo "host_time,event,case" > "$OUT/timeline.csv"
@@ -145,7 +145,7 @@ probe_case() {
 }
 
 if [ "$STAGE" = "probe" ]; then
-  probe_case q_still     still   hamster 3 6  still   "대조군: 1회차에 보인 정지 그림, 보여야 함"
+  probe_case q_still     still   stick   3 6  still   "대조군: 1회차에 보인 정지 그림, 보여야 함"
   probe_case q_probe0    probe0  shape   3 8  probe0  "주황 사각형: 칸이 그려지는지, 보이는 높이"
   probe_case q_probe1    probe1  shape   3 8  probe1  "주황 + 흰 글자 가1: 일반 글자"
   probe_case q_probe2    probe2  shape   3 10 probe2  "주황 + 시스템 폰트 타이머: 1초마다 숫자가 바뀌어야 함"
@@ -156,7 +156,7 @@ if [ "$STAGE" = "probe" ]; then
   probe_case q_sprite    sprite  shape   3 10 3       "1회차 배치 도형 보통"
   probe_case q_spritew   spritew shape   3 10 3       "넓은 틀 배치 도형 보통, 한 바퀴 1.0초"
   probe_case q_spritew_s spritew shape   2 12 2       "넓은 틀 배치 도형 느림, 한 바퀴 1.5초(3나머지 폰트)"
-  probe_case q_spritew_h spritew hamster 4 10 4       "넓은 틀 배치 햄스터 빠름(보여 줄 영상)"
+  probe_case q_spritew_h spritew stick   4 10 4       "넓은 틀 배치 선 사람 빠름(보여 줄 영상)"
 fi
 
 # ---- P0: 타이머 글자 1개 + 마스크 폰트 (흰 칸이 1초마다 켜졌다 꺼짐) ----
@@ -243,43 +243,43 @@ if [ "$INCLUDE_MAX" = "true" ]; then
   echo "include_max: 12fps 최고 단계는 12/1 5단계에서 빠져 찍지 않음" | tee -a "$OUT/errors.log"
 fi
 
-# ---- P3: 햄스터 색 PNG, 정지 포즈(J8) ----
+# ---- P3: 선 사람 흰색 PNG, 정지 포즈(J8) ----
 if want p3; then
-  launch_app -autostart -reset -art hamster -speedTier 0
+  launch_app -autostart -reset -art stick -speedTier 0
   settle 3
   to_background "p3_rest"
   settle 2
-  record p3_hamster_rest 10 0 hamster "사용자 보기용 쉼"
+  record p3_stick_rest 10 0 stick "사용자 보기용 쉼"
 
-  launch_app -autostart -art hamster -speedTier 2
+  launch_app -autostart -art stick -speedTier 2
   settle 3
   to_background "p3_slow"
   settle 2
-  record p3_hamster_slow 10 2 hamster "사용자 보기용 느림"
+  record p3_stick_slow 10 2 stick "사용자 보기용 느림"
 
-  launch_app -autostart -art hamster -speedTier 3
+  launch_app -autostart -art stick -speedTier 3
   settle 3
   to_background "p3_normal"
   settle 2
-  record p3_hamster_normal 10 3 hamster "사용자 보기용 보통"
+  record p3_stick_normal 10 3 stick "사용자 보기용 보통"
 
-  launch_app -autostart -art hamster -speedTier 4
+  launch_app -autostart -art stick -speedTier 4
   settle 3
   to_background "p3_fast"
   settle 2
-  record p3_hamster_fast 20 4 hamster "사용자 보기용 빠름 20초, P2 숫자 유지 확인"
+  record p3_stick_fast 20 4 stick "사용자 보기용 빠름 20초, P2 숫자 유지 확인"
 
-  launch_app -autostart -reset -art hamster -mode still -speedTier 4
+  launch_app -autostart -reset -art stick -mode still -speedTier 4
   settle 3
   to_background "p3_still"
   settle 2
   still_shot j8_still_compact
-  record j8_still 5 still hamster "정지 포즈 한 장, 변화 0 이어야 함"
+  record j8_still 5 still stick "정지 포즈 한 장, 변화 0 이어야 함"
 fi
 
 # ---- J7 시도: 잠금 화면 (공개된 simctl 잠금 명령을 확인 못 함. 안 되면 확인 못 함으로 기록) ----
 if want p3; then
-  launch_app -autostart -reset -art hamster -speedTier 4
+  launch_app -autostart -reset -art stick -speedTier 4
   settle 3
   to_background "j7"
   settle 2
@@ -288,7 +288,7 @@ if want p3; then
     || echo "잠금 시도 명령 실패" >> "$OUT/errors.log"
   settle 3
   still_shot j7_lock_attempt
-  record j7_lock_attempt 10 4 hamster "잠금 화면이 보이면 J7 잠금 판정, 아니면 확인 못 함"
+  record j7_lock_attempt 10 4 stick "잠금 화면이 보이면 J7 잠금 판정, 아니면 확인 못 함"
 fi
 
 mark "cases_done" "$STAGE"

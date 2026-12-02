@@ -39,7 +39,7 @@ public enum SpeedRule {
         for bound in bounds where value >= Double(bound) {
             tier += 1
         }
-        return tier
+        return FrameSchedule.displayTier(tier)
     }
 
     /// 정수 % (MetricsReader 가 반올림한 값)
@@ -56,7 +56,7 @@ public enum SpeedRule {
 
     /// "느림 · 한 바퀴 1.5초" 같은 한 줄. 초는 FrameSchedule 계산에서 바로 만든다.
     public static func label(_ tier: Int) -> String {
-        let plan = FrameSchedule.plan(tier: tier)
+        let plan = FrameSchedule.plan(tier: FrameSchedule.displayTier(tier))
         return "\(name(plan.tier)) · 한 바퀴 \(secondsText(plan.loopSeconds))초"
     }
 

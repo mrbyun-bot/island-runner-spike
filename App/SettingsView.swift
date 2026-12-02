@@ -1,4 +1,4 @@
-// 설정 탭: 아일랜드·위젯이 따르는 값(CPU/메모리/배터리), 아일랜드 8시간 안내, 정보, (디버그 빌드만) 개발 구역.
+// 설정 탭: 아일랜드·위젯이 따르는 값(CPU/메모리/배터리), 아일랜드 8시간 안내, 광고 개인정보(필요한 지역만), 정보·문의, (디버그 빌드만) 개발 구역.
 // 디자인: design-round1 브랜치 design/spec-for-dev.md 3절, screens/settings-dark.png
 // 디자인은 "배터리 기본"이었으나 사용자 결정(11/29)으로 CPU 기본, 세 가지 중 고름.
 
@@ -7,6 +7,11 @@ import SwiftUI
 struct SettingsView: View {
     @ObservedObject var model: RunnerModel
     @ObservedObject var activity: ActivityController
+    @ObservedObject var ads: AdsManager
+
+    /// 개인정보 처리방침·문의 페이지 (GitHub Pages, 12/2)
+    static let privacyURL = URL(string: "https://mrbyun-bot.github.io/island-runner-spike/privacy.html")!
+    static let supportURL = URL(string: "https://mrbyun-bot.github.io/island-runner-spike/support.html")!
 
     var body: some View {
         Form {
@@ -59,6 +64,20 @@ struct SettingsView: View {
                 Text("iOS는 아일랜드를 최대 8시간 띄우고 내립니다. 8시간이 지나 내려간 뒤 앱을 열면 자동으로 다시 켭니다. 30분 안쪽으로 남았을 때 앱을 열어도 새로 켭니다.")
             }
 
+            // 유럽 등 동의가 필요한 지역에서만 보인다(구글 UMP 가 정함). 한국에서는 보이지 않는다.
+            if ads.privacyOptionsRequired {
+                Section {
+                    Button("광고 개인정보 설정") {
+                        Task { await ads.presentPrivacyOptions() }
+                    }
+                    .foregroundStyle(IR.text1)
+                } header: {
+                    Text("광고")
+                } footer: {
+                    Text("맞춤 광고 동의를 바꿀 수 있습니다.")
+                }
+            }
+
             Section {
                 HStack {
                     Text("버전")
@@ -66,8 +85,14 @@ struct SettingsView: View {
                     Text(versionText)
                         .foregroundStyle(IR.text2)
                 }
+                // 외부 브라우저(사파리)로 연다. 애플 지침 5.1.1(i): 처리방침 링크를 앱 안 쉽게 찾는 곳에.
+                // 사이트는 gh-pages 브랜치(변호사·개인정보 담당 관리, docs/team/2026-12-02-launch/2-legal-privacy.md)
+                linkRow("개인정보 처리방침", Self.privacyURL)
+                linkRow("문의", Self.supportURL)
             } header: {
                 Text("정보")
+            } footer: {
+                Text("화면 아래 광고는 구글 AdMob 이 보여 줍니다. 아일랜드와 잠금 화면에는 광고가 없습니다.")
             }
 
             #if DEBUG
@@ -78,6 +103,21 @@ struct SettingsView: View {
         .background(IR.background)
         .navigationTitle("설정")
         .navigationBarTitleDisplayMode(.large)
+    }
+
+    /// 누르면 사파리로 여는 줄. Link 는 앱 밖 기본 브라우저로 연다.
+    private func linkRow(_ title: String, _ url: URL) -> some View {
+        Link(destination: url) {
+            HStack {
+                Text(title)
+                    .foregroundStyle(IR.text1)
+                Spacer()
+                Image(systemName: "arrow.up.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(IR.text3)
+            }
+        }
+        .accessibilityHint("사파리에서 열림")
     }
 
     private func rowTitle(_ metric: MetricKind) -> String {

@@ -173,7 +173,7 @@ final class FrameScheduleTests: XCTestCase {
                     let n = FrameSchedule.plan(tier: tier).frameCount
                     XCTAssertEqual(set.frames.count, n, "\(art) 단계 \(tier)")
                     XCTAssertFalse(set.still.isEmpty)
-                    // shape 의 쉼 2장은 shape_1, shape_3 (서로 달라야 호흡이 보인다)
+                    // 쉼 2장은 서로 달라야 호흡이 보인다(shape 는 shape_1, shape_3)
                     XCTAssertEqual(Set(set.frames).count, n, "\(art) 단계 \(tier) 장 이름 중복")
                 }
             }
@@ -182,16 +182,35 @@ final class FrameScheduleTests: XCTestCase {
         XCTAssertEqual(ArtSet.defaultArt, CharacterCatalog.defaultID)
     }
 
-    func testLegacyArtsKeepTheirFiles() {
-        XCTAssertEqual(ArtSet.forTier(2, art: "hamster").base, "hamsterold_bg")
-        XCTAssertEqual(ArtSet.forTier(0, art: "hamster").frames, ["hamsterold_rest_1", "hamsterold_rest_2"])
+    func testDevArtAndUnknownArts() {
+        // 시험용 도형(클라우드 맥 촬영용, 출시 번들에서는 빠짐)
+        XCTAssertEqual(ArtSet.devArts, ["shape"])
         XCTAssertEqual(ArtSet.forTier(2, art: "shape", large: true).frames, ["shape_1", "shape_2", "shape_3", "shape_4"])
         // 시험용 그림은 색을 무시한다
         XCTAssertEqual(ArtSet.forTier(1, art: "shape", color: "rose").still, "shape_1")
-        // 모르는 값(정리한 2라운드 penguin, 7라운드 turtle 포함)은 shape 로
-        XCTAssertEqual(ArtSet.forTier(1, art: "없는그림").still, "shape_1")
-        XCTAssertEqual(ArtSet.forTier(1, art: "penguin").still, "shape_1")
-        XCTAssertEqual(ArtSet.forTier(1, art: "turtle").still, "shape_1")
-        XCTAssertFalse(ArtSet.allArts.contains("hamster2"))
+        // 모르는 값(12/2 에 지운 ecg·horse·hamster, 예전 turtle 등)은 기본 캐릭터로. 색은 그대로 받는다.
+        let fallback = CharacterCatalog.defaultID
+        XCTAssertEqual(ArtSet.forTier(1, art: "없는그림").still, "\(fallback)_white_still")
+        XCTAssertEqual(ArtSet.forTier(1, art: "ecg", color: "mint").still, "\(fallback)_mint_still")
+        XCTAssertEqual(ArtSet.forTier(1, art: "hamster").frames.count, 4)
+        XCTAssertEqual(ArtSet.forTier(0, art: "horse", large: true).still, "\(fallback)_white_still_L")
+        XCTAssertFalse(ArtSet.allArts.contains("hamster"))
+    }
+
+    // MARK: 느림 단계 끄기 상수 (FrameSchedule.slowTierEnabled)
+
+    func testDisplayTierFollowsSlowSwitch() {
+        XCTAssertEqual(FrameSchedule.displayTier(-3), 0)
+        XCTAssertEqual(FrameSchedule.displayTier(99), FrameSchedule.fast)
+        for t in [FrameSchedule.rest, FrameSchedule.walk, FrameSchedule.normal, FrameSchedule.fast] {
+            XCTAssertEqual(FrameSchedule.displayTier(t), t)
+        }
+        if FrameSchedule.slowTierEnabled {
+            XCTAssertEqual(FrameSchedule.displayTier(FrameSchedule.slow), FrameSchedule.slow)
+            XCTAssertEqual(SpeedRule.tier(forValue: 40), FrameSchedule.slow)
+        } else {
+            XCTAssertEqual(FrameSchedule.displayTier(FrameSchedule.slow), FrameSchedule.walk)
+            XCTAssertEqual(SpeedRule.tier(forValue: 40), FrameSchedule.walk)
+        }
     }
 }

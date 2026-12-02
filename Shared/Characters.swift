@@ -86,24 +86,22 @@ public struct CharacterInfo: Identifiable, Hashable {
 }
 
 public enum CharacterCatalog {
-    /// 화면에 보이는 순서 그대로 (사용자 확정 11/30: 말·치타·돼지·사슴·사람).
-    /// 팩 구분은 아직 정하지 않아 모두 기본(무료)으로 둔다. 팩이 정해지면 pack 만 고친다.
-    /// 기본색(사용자 확정 2026-11-30): 치타 캐러멜, 돼지 장미, 나머지 흰색.
-    /// 사람은 남자(runnerm)·여자(runnerf). 색 id 9개를 옷 조합으로 쓴다(art/round19/colorways/runner_outfits.json).
-    /// 12/1 사용자 선택: 심전도(ecg)·선 사람(stick)을 맨 앞에, 처음 켜면 심전도.
+    /// 화면에 보이는 순서 그대로.
+    /// 1.0 출시판(사용자 결정 12/2)은 선 사람 하나만 넣는다. 몸 색 9개는 그대로 고를 수 있다.
+    /// 예전 캐릭터(심전도 ecg mint, 말 horse white, 치타 cheetah caramel, 돼지 pig rose, 사슴 deer white,
+    /// 남자 runnerm sky, 여자 runnerf sky)의 그림은 git 이력(커밋 027ace9 까지)과 art-round* 브랜치에 있다.
+    /// 다시 넣을 때: 그림을 Assets/frames/characters/ 에 되살리고(git checkout 027ace9 -- <파일>) 아래 목록에 한 줄씩 더한다.
+    /// 캐릭터가 둘 이상이 되면 캐릭터 탭이 자동으로 예전 모양(팩별 칸)으로 돌아간다(CharactersView).
+    /// 주의: 이 주석에는 목록 줄 모양(괄호 안 id 표기)을 쓰지 않는다. tools/check_art_files.py 가 정규식으로 읽는다.
     public static let all: [CharacterInfo] = [
-        CharacterInfo(id: "ecg", name: "심전도", pack: .free, defaultColor: "mint"),
         CharacterInfo(id: "stick", name: "선 사람", pack: .free, defaultColor: "white"),
-        CharacterInfo(id: "horse", name: "말", pack: .free, defaultColor: "white"),
-        CharacterInfo(id: "cheetah", name: "치타", pack: .free, defaultColor: "caramel"),
-        CharacterInfo(id: "pig", name: "돼지", pack: .free, defaultColor: "rose"),
-        CharacterInfo(id: "deer", name: "사슴", pack: .free, defaultColor: "white"),
-        CharacterInfo(id: "runnerm", name: "남자", pack: .free, defaultColor: "sky"),
-        CharacterInfo(id: "runnerf", name: "여자", pack: .free, defaultColor: "sky"),
     ]
 
     /// 처음 켰을 때 고른 캐릭터. 무료이고 그림이 있어야 한다(테스트·check_art_files.py 가 확인).
-    public static let defaultID = "ecg"
+    public static let defaultID = "stick"
+
+    /// 캐릭터가 하나뿐이면 캐릭터 탭은 "색 고르기" 화면이 된다
+    public static var isSingle: Bool { all.count == 1 }
 
     /// 한 캐릭터가 갖는 그림 7가지(달리기 4, 쉼 2, 정지 1)
     public static let poses = ["run_1", "run_2", "run_3", "run_4", "rest_1", "rest_2", "still"]

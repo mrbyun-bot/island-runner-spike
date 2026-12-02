@@ -2,13 +2,13 @@
 // Foundation 만 쓰므로 단위 테스트 타깃(SpikeTests)도 이 파일을 컴파일한다.
 //
 // art 값과 파일 (모두 @3x PNG, 번들 맨 위에 평평하게 복사됨 — project.yml 머리말 참고)
-//   캐릭터 5종  id·색 id 와 파일 규칙은 Shared/Characters.swift 한 곳. 이름 {id}_{색id}_{포즈}[_L].
-//               작은 칸(compact·minimal) 108px, 큰 칸(확장·잠금 화면·앱) 이름 끝 _L 240px. 바탕(base) 없음.
-//   개발자 시험용(선택 화면에는 안 보임, 실행 인자 -art 와 설정 > 개발에서만). 색은 무시한다.
-//     hamster   옛 임시 햄스터 Assets/frames/hamsterold_*.png (바탕 hamsterold_bg 를 따로 깐다)
-//     shape     1색 도형      Assets/frames/shape_1..4.png (CI 촬영 기본)
-//   큰 칸 그림이 없는 시험용 두 묶음은 큰 칸에서도 같은 파일을 쓴다.
-//   7라운드 10종(turtle 등)은 11/30 정리했다. 모르는 값은 shape 로 그린다.
+//   캐릭터     id·색 id 와 파일 규칙은 Shared/Characters.swift 한 곳. 이름 {id}_{색id}_{포즈}[_L].
+//              작은 칸(compact·minimal) 108px, 큰 칸(확장·잠금 화면·앱) 이름 끝 _L 240px. 바탕(base) 없음.
+//   개발자 시험용(디버그 빌드의 실행 인자 -art 와 설정 > 개발에서만). 색은 무시한다.
+//     shape      1색 도형 Assets/frames/shape_1..4.png (클라우드 맥 촬영 기본). 큰 칸에서도 같은 파일.
+//                Release(출시) 빌드 번들에서는 뺀다(project.yml EXCLUDED_SOURCE_FILE_NAMES).
+//   옛 햄스터(hamster)는 12/2 출시 정리 때 지웠다.
+//   모르는 값(지운 캐릭터 ecg·horse 등이 떠 있던 활동에 남은 경우 포함)은 기본 캐릭터로 그린다.
 
 import Foundation
 
@@ -20,8 +20,8 @@ public struct ArtSet {
     public let still: String
 
     /// 개발자 시험용 art 값
-    public static let devArts = ["hamster", "shape"]
-    /// 앱이 받아들이는 art 값 전체. 캐릭터 5종 + 시험용.
+    public static let devArts = ["shape"]
+    /// 앱이 받아들이는 art 값 전체. 캐릭터 + 시험용.
     public static var allArts: [String] { CharacterCatalog.all.map { $0.id } + devArts }
     public static var defaultArt: String { CharacterCatalog.defaultID }
 
@@ -38,13 +38,9 @@ public struct ArtSet {
                           frames: poses.map { CharacterCatalog.fileName(id: art, color: body, pose: $0, large: large) },
                           still: CharacterCatalog.fileName(id: art, color: body, pose: "still", large: large))
         }
-        if art == "hamster" {
-            if rest {
-                return ArtSet(base: nil, frames: ["hamsterold_rest_1", "hamsterold_rest_2"], still: "hamsterold_still")
-            }
-            return ArtSet(base: "hamsterold_bg",
-                          frames: ["hamsterold_run_1", "hamsterold_run_2", "hamsterold_run_3", "hamsterold_run_4"],
-                          still: "hamsterold_still")
+        if art != "shape" {
+            // 모르는 값: 기본 캐릭터·흰색으로 (빨간 칸 대신)
+            return forTier(tier, art: CharacterCatalog.defaultID, color: color, large: large)
         }
         if rest {
             return ArtSet(base: nil, frames: ["shape_1", "shape_3"], still: "shape_1")
@@ -129,6 +125,7 @@ public enum ArtFiles {
 }
 
 public enum SpikeConstants {
+    /// 로그 subsystem. 클라우드 맥 워크플로(spike.yml, run_cases.sh)가 이 값으로 로그를 거른다. 디버그 빌드에서만 쓴다.
     public static let logSubsystem = "com.islandrunner.spike"
     public static let evenFont = "IRMaskEven"
     public static let oddFont = "IRMaskOdd"

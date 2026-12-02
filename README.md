@@ -1,5 +1,10 @@
 # 아일랜드 러너 스파이크
 
+> **1.0 출시판(12/2)**: 앱 이름 "아일랜드 러너"(영어 Island Runner), 번들 ID `com.mrbyun.islandrunner`(project.yml `APP_BUNDLE_ID` 한 곳),
+> 캐릭터는 선 사람 하나(9색), 수익은 AdMob 배너 1개(App/Ads.swift), 개인정보 매니페스트 Privacy/PrivacyInfo.xcprivacy,
+> 앱 아이콘 App/Assets.xcassets(만드는 법 `python3 tools/art/make_app_icon.py`).
+> 맥북에서 TestFlight 까지 올리는 순서: **docs/MAC_RELEASE.md**. 아래 내용은 스파이크(시험) 시절 기록이 섞여 있다.
+
 다이내믹 아일랜드 축소 칸(36pt)에서 캐릭터가 계속 달리는 것처럼 보이게 할 수 있는지, 속도 단계를 바꿀 수 있는지 시뮬레이터로 확인하는 시험용 저장소다. 결정 문서: `~/island-runner/docs/team/2026-11-27-la-animation-spike/3-decision.md` (방식 ② 타이머 글자 + 깜빡임 마스크 폰트).
 
 - 이 서버(리눅스)에는 Swift·Xcode·XcodeGen 이 없다. Swift 코드는 아직 한 번도 컴파일하지 않았고, 첫 맥 실행(R2)이 첫 컴파일이다.

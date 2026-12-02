@@ -99,6 +99,17 @@ public enum FrameSchedule {
 
     public static func clampTier(_ tier: Int) -> Int { min(max(tier, 0), tiers.count - 1) }
 
+    /// 느림 단계(1.5초, 3초 주기 합자 폰트)를 쓸지. 실기기에서 아직 확인하지 못했다(12/1 보고 7절 3번).
+    /// 맥북에서 느림 칸이 비거나 이상하면 이 값 하나만 false 로 바꾼다. 그러면 30~50% 도 걷기(2.0초)로 달리고,
+    /// 이미 느림 번호(2)로 떠 있는 활동도 위젯이 걷기로 그린다. 단계 자·띠의 칸 수(5칸)는 그대로다.
+    public static let slowTierEnabled = true
+
+    /// 실제로 그릴 단계. 범위를 맞추고, 느림이 꺼져 있으면 걷기로 바꾼다.
+    public static func displayTier(_ tier: Int) -> Int {
+        let t = clampTier(tier)
+        return (t == slow && !slowTierEnabled) ? walk : t
+    }
+
     /// (법, 나머지) -> 폰트 이름. tools/schedule.py FONT_NAMES, tools/fontgen.py FAMILIES 와 같다.
     public static func fontName(modulus: Int, residue: Int) -> String {
         switch (modulus, residue) {

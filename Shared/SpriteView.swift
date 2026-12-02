@@ -53,6 +53,8 @@ public struct RunnerSprite: View {
     }
 
     public var body: some View {
+        // 느림이 꺼져 있으면(FrameSchedule.slowTierEnabled) 걷기로 그린다
+        let tier = FrameSchedule.displayTier(self.tier)
         let plan = FrameSchedule.plan(tier: tier)
         // 큰 칸(확장·잠금 화면)이면 _L 파일. 이름은 ArtSet 한 곳에서만 정한다.
         let assets = ArtSet.forTier(tier, art: art, color: ArtFiles.resolvedColor(id: art, color: color),
