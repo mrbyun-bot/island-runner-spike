@@ -17,6 +17,10 @@ CODE_SIGNING_ALLOWED = YES
 // ADMOB_APP_ID = <ca-app-pub-...~...>
 // ADMOB_BANNER_ID = <ca-app-pub-.../...>
 
+// 2-1) (TestFlight 시험만) AdMob 실제 ID 없이 Archive·업로드하려면 아래 줄 앞의 // 를 지운다.
+//      구글 테스트 광고가 나오는 시험판이 된다. 앱스토어 심사 제출 전에는 실제 ID 를 넣고 이 줄을 다시 // 로 막는다.
+// ALLOW_TEST_ADS_IN_ARCHIVE = YES
+
 // 3) (필요할 때만) 같은 버전 1.0 을 TestFlight 에 다시 올릴 때 빌드 번호를 올린다. 2, 3, 4 ... 처음 올릴 때는 그대로 두기.
 // CURRENT_PROJECT_VERSION = 2
 

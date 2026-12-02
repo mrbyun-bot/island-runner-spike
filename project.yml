@@ -182,7 +182,9 @@ targets:
             ca-app-pub-*~*) ;;
             *) echo "error: ADMOB_APP_ID 가 비었거나 형식(ca-app-pub-숫자~숫자)이 아닙니다. Config/Local.xcconfig 를 확인하세요."; exit 1 ;;
           esac
-          if [ "${ACTION}" = "install" ]; then
+          if [ "${ACTION}" = "install" ] && [ "${ALLOW_TEST_ADS_IN_ARCHIVE}" = "YES" ]; then
+            echo "warning: TestFlight 시험용 Archive: AdMob 테스트 ID 그대로 올립니다. 앱스토어 제출 전 실제 ID 로 바꾸고 이 설정을 지우세요."
+          elif [ "${ACTION}" = "install" ]; then
             case "${ADMOB_APP_ID} ${ADMOB_BANNER_ID}" in
               *3940256099942544*) echo "error: Archive 빌드에 AdMob 테스트 ID 가 남아 있습니다. Config/Local.xcconfig 에 ADMOB_APP_ID 와 ADMOB_BANNER_ID 를 넣으세요(docs/MAC_RELEASE.md 3절)."; exit 1 ;;
             esac
