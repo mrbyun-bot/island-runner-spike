@@ -200,14 +200,14 @@ def _():
     if not loc:
         raise RuntimeError("한국어 문구 입력이 먼저 되어야 합니다")
     sets = call("GET", f"/v1/appStoreVersionLocalizations/{loc}/appScreenshotSets?limit=50")["data"]
-    s = next((x for x in sets if x["attributes"]["screenshotDisplayType"] == "APP_IPHONE_69"), None)
+    s = next((x for x in sets if x["attributes"]["screenshotDisplayType"] == "APP_IPHONE_67"), None)
     if s:
         old = call("GET", f"/v1/appScreenshotSets/{s['id']}/appScreenshots?limit=50")["data"]
         for o in old:
             call("DELETE", f"/v1/appScreenshots/{o['id']}")
     else:
         s = call("POST", "/v1/appScreenshotSets",
-                 {"data": {"type": "appScreenshotSets", "attributes": {"screenshotDisplayType": "APP_IPHONE_69"},
+                 {"data": {"type": "appScreenshotSets", "attributes": {"screenshotDisplayType": "APP_IPHONE_67"},
                            "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": loc}}}}})["data"]
     for f in files:
         upload_screenshot(s["id"], f)
