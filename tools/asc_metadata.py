@@ -257,7 +257,7 @@ def _():
         "violenceRealisticProlongedGraphicOrSadistic": "NONE",
         "gambling": False, "lootBox": False, "unrestrictedWebAccess": False, "userGeneratedContent": False,
         "messagingAndChat": False, "healthOrWellnessTopics": False, "parentalControls": False,
-        "ageAssurance": False, "advertising": True,
+        "ageAssurance": False, "advertising": True, "socialMedia": False,
     }
     if DRY:
         print("(읽기 전용) 연령 등급 입력 예정", list(attrs)[:3], "...")
@@ -297,12 +297,25 @@ def _():
     if DRY:
         print("(읽기 전용) 판매 국가 입력 예정")
         return
+    terr = []
+    url = "/v1/territories?limit=200"
+    while url:
+        r = call("GET", url)
+        terr += [t["id"] for t in r["data"]]
+        nxt = r.get("links", {}).get("next")
+        url = nxt.replace(BASE, "") if nxt else None
+    if "KOR" not in terr:
+        raise RuntimeError("대한민국(KOR) 지역을 찾지 못했습니다")
+    print("지역", len(terr), "개 중 판매는 KOR 만")
+    data = [{"type": "territoryAvailabilities", "id": "${ta%d}" % i} for i in range(len(terr))]
+    included = [{"type": "territoryAvailabilities", "id": "${ta%d}" % i, "attributes": {"available": t == "KOR"},
+                 "relationships": {"territory": {"data": {"type": "territories", "id": t}}}}
+                for i, t in enumerate(terr)]
     call("POST", "/v2/appAvailabilities",
          {"data": {"type": "appAvailabilities", "attributes": {"availableInNewTerritories": False},
                    "relationships": {"app": {"data": {"type": "apps", "id": app}},
-                                     "territoryAvailabilities": {"data": [{"type": "territoryAvailabilities", "id": "${ta1}"}]}}},
-          "included": [{"type": "territoryAvailabilities", "id": "${ta1}", "attributes": {"available": True},
-                        "relationships": {"territory": {"data": {"type": "territories", "id": "KOR"}}}}]})
+                                     "territoryAvailabilities": {"data": data}}},
+          "included": included})
     print("입력 완료")
 
 
