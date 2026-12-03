@@ -214,6 +214,98 @@ def _():
         print("올림", os.path.basename(f))
 
 
+def editable_app_info():
+    infos = call("GET", f"/v1/apps/{app}/appInfos")["data"]
+    for info in infos:
+        if info["attributes"].get("appStoreState") in ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED"):
+            return info
+    return infos[0] if infos else None
+
+
+BASICS = os.environ.get("SETUP_BASICS") == "1"
+
+
+@step("카테고리(유틸리티 / 엔터테인먼트)")
+def _():
+    if not BASICS:
+        print("SETUP_BASICS 꺼짐: 건너뜀")
+        return
+    info = editable_app_info()
+    if DRY:
+        print("(읽기 전용) 카테고리 입력 예정")
+        return
+    call("PATCH", f"/v1/appInfos/{info['id']}",
+         {"data": {"type": "appInfos", "id": info["id"], "relationships": {
+             "primaryCategory": {"data": {"type": "appCategories", "id": "UTILITIES"}},
+             "secondaryCategory": {"data": {"type": "appCategories", "id": "ENTERTAINMENT"}}}}})
+    print("입력 완료")
+
+
+@step("연령 등급(모든 항목 없음, 광고 있음)")
+def _():
+    if not BASICS:
+        print("SETUP_BASICS 꺼짐: 건너뜀")
+        return
+    info = editable_app_info()
+    d = call("GET", f"/v1/appInfos/{info['id']}/ageRatingDeclaration")["data"]
+    attrs = {
+        "alcoholTobaccoOrDrugUseOrReferences": "NONE", "contests": "NONE", "gamblingSimulated": "NONE",
+        "gunsOrOtherWeapons": "NONE", "horrorOrFearThemes": "NONE", "matureOrSuggestiveThemes": "NONE",
+        "medicalOrTreatmentInformation": "NONE", "profanityOrCrudeHumor": "NONE",
+        "sexualContentGraphicAndNudity": "NONE", "sexualContentOrNudity": "NONE",
+        "violenceCartoonOrFantasy": "NONE", "violenceRealistic": "NONE",
+        "violenceRealisticProlongedGraphicOrSadistic": "NONE",
+        "gambling": False, "lootBox": False, "unrestrictedWebAccess": False, "userGeneratedContent": False,
+        "messagingAndChat": False, "healthOrWellnessTopics": False, "parentalControls": False,
+        "ageAssurance": False, "advertising": True,
+    }
+    if DRY:
+        print("(읽기 전용) 연령 등급 입력 예정", list(attrs)[:3], "...")
+        return
+    call("PATCH", f"/v1/ageRatingDeclarations/{d['id']}",
+         {"data": {"type": "ageRatingDeclarations", "id": d["id"], "attributes": attrs}})
+    print("입력 완료")
+
+
+@step("가격 무료(대한민국 기준)")
+def _():
+    if not BASICS:
+        print("SETUP_BASICS 꺼짐: 건너뜀")
+        return
+    pts = call("GET", f"/v1/apps/{app}/appPricePoints?filter[territory]=KOR&limit=200")["data"]
+    free = next((p for p in pts if str(p["attributes"].get("customerPrice")) in ("0.0", "0", "0.00")), None)
+    if not free:
+        raise RuntimeError("무료 가격 지점을 찾지 못했습니다")
+    if DRY:
+        print("(읽기 전용) 무료 가격 지점", free["id"][:12])
+        return
+    call("POST", "/v1/appPriceSchedules",
+         {"data": {"type": "appPriceSchedules", "relationships": {
+             "app": {"data": {"type": "apps", "id": app}},
+             "baseTerritory": {"data": {"type": "territories", "id": "KOR"}},
+             "manualPrices": {"data": [{"type": "appPrices", "id": "${price1}"}]}}},
+          "included": [{"type": "appPrices", "id": "${price1}", "attributes": {"startDate": None},
+                        "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": free["id"]}}}}]})
+    print("입력 완료")
+
+
+@step("판매 국가(대한민국만)")
+def _():
+    if not BASICS:
+        print("SETUP_BASICS 꺼짐: 건너뜀")
+        return
+    if DRY:
+        print("(읽기 전용) 판매 국가 입력 예정")
+        return
+    call("POST", "/v2/appAvailabilities",
+         {"data": {"type": "appAvailabilities", "attributes": {"availableInNewTerritories": False},
+                   "relationships": {"app": {"data": {"type": "apps", "id": app}},
+                                     "territoryAvailabilities": {"data": [{"type": "territoryAvailabilities", "id": "${ta1}"}]}}},
+          "included": [{"type": "territoryAvailabilities", "id": "${ta1}", "attributes": {"available": True},
+                        "relationships": {"territory": {"data": {"type": "territories", "id": "KOR"}}}}]})
+    print("입력 완료")
+
+
 print()
 if failures:
     print("실패한 단계:", ", ".join(failures))

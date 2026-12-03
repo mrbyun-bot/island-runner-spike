@@ -18,6 +18,10 @@ on:
         description: "가장 새 처리 완료 빌드를 1.0 버전에 연결"
         type: boolean
         default: false
+      basics:
+        description: "카테고리·연령 등급·가격 무료·판매 국가(대한민국)를 입력한다(애플 API 모양을 시험하는 중이라 오류가 날 수 있음)"
+        type: boolean
+        default: false
       screenshots:
         description: "store/screenshots 폴더의 6.9인치 PNG 를 올린다"
         type: boolean
@@ -56,5 +60,6 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
           COPYRIGHT: ${{ inputs.copyright }}
           ATTACH_BUILD: ${{ inputs.attach_build && '1' || '0' }}
+          SETUP_BASICS: ${{ inputs.basics && '1' || '0' }}
           SCREENSHOT_DIR: ${{ inputs.screenshots && 'store/screenshots' || '' }}
         run: python3 tools/asc_metadata.py
