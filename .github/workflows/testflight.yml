@@ -159,22 +159,37 @@ jobs:
           </plist>
           PLIST
 
-      - name: App Store Connect 로 올리기
+      - name: App Store Connect 로 올리기 (애플 서버 502 같은 일시 오류는 최대 3번 다시 시도)
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
-          set -o pipefail
-          xcodebuild -exportArchive \
-            -archivePath "$ARCHIVE" \
-            -exportPath "$EXPORT" \
-            -exportOptionsPlist build/ExportOptions.plist \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$KEY_PATH" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            2>&1 | tee build/export.log | tail -n 40
-          echo "올리기 끝. 10~30분 뒤 App Store Connect > TestFlight 에 빌드 $((100 + BUILD_NUMBER)) 가 보입니다."
+          rm -f build/export.log
+          for attempt in 1 2 3; do
+            echo "== 올리기 시도 $attempt ==" | tee -a build/export.log
+            set +e
+            xcodebuild -exportArchive \
+              -archivePath "$ARCHIVE" \
+              -exportPath "$EXPORT" \
+              -exportOptionsPlist build/ExportOptions.plist \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$KEY_PATH" \
+              -authenticationKeyID "$ASC_KEY_ID" \
+              -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+              >> build/export.log 2>&1
+            code=$?
+            set -e
+            tail -n 15 build/export.log
+            if [ "$code" -eq 0 ]; then
+              echo "올리기 끝. 10~30분 뒤 App Store Connect > TestFlight 에 빌드 $((100 + BUILD_NUMBER)) 가 보입니다."
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "올리기 실패(코드 $code). 90초 뒤 다시 시도합니다."
+              sleep 90
+            fi
+          done
+          exit 1
 
       - name: 실패 원인 요약 (주석으로 보임, 비밀 값은 GitHub 이 자동으로 가림)
         if: failure()
