@@ -103,8 +103,18 @@ jobs:
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
-          printf '%s\n' "$ASC_KEY_P8" > "$KEY_PATH"
+          # 붙여 넣을 때 줄바꿈이 윈도 방식(\r)이거나, 줄이 공백으로 합쳐졌거나, BEGIN/END 줄이 빠진 경우를 고쳐서 표준 모양으로 다시 만든다.
+          BODY=$(printf '%s' "$ASC_KEY_P8" | tr -d '\r' | sed -E 's/\\n/ /g; s/-----(BEGIN|END)[A-Z ]*-----//g' | tr -d ' \n\t')
+          echo "키 본문 글자 수: ${#BODY} (보통 180~200)"
+          if [ "${#BODY}" -lt 120 ]; then
+            echo "::error::ASC_KEY_P8 비밀 값이 너무 짧습니다(${#BODY}자). .p8 파일의 내용 전체를 붙여 넣었는지 확인하세요."; exit 1
+          fi
+          { echo "-----BEGIN PRIVATE KEY-----"; printf '%s\n' "$BODY" | fold -w 64; echo "-----END PRIVATE KEY-----"; } > "$KEY_PATH"
           chmod 600 "$KEY_PATH"
+          if ! openssl pkey -in "$KEY_PATH" -noout 2>/dev/null; then
+            echo "::error::ASC_KEY_P8 비밀 값이 올바른 키 모양이 아닙니다. AuthKey_...p8 파일을 텍스트 편집기로 열어 내용 전체를 다시 붙여 넣어 주세요."; exit 1
+          fi
+          echo "키 형식 확인 통과"
 
       - name: 프로젝트 만들기
         run: |
