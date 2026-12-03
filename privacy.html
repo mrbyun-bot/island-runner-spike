@@ -24,13 +24,14 @@
 
   <section id="ko">
   <h1>개인정보 처리방침</h1>
-  <p class="meta">버전 1.0 · 시행일 2026년 12월 2일</p>
+  <p class="meta">버전 1.1 · 시행일 2026년 12월 3일 · 최종 개정일 2026년 12월 3일</p>
   <p>아일랜드 러너(이하 "앱")를 만든 개인 개발자(이하 "개발자")는 「개인정보 보호법」 제30조에 따라 앱과 이 안내 사이트에서 어떤 정보가 어디로 가는지 아래와 같이 알립니다.</p>
 
   <h2>1. 요약</h2>
   <ul>
     <li>앱은 이름, 전화번호, 메일 주소, 위치, 사진, 연락처를 묻거나 받지 않습니다. 가입과 로그인이 없습니다.</li>
-    <li>CPU·메모리·배터리 값은 아이폰 안에서만 읽고 표시합니다. 개발자에게 보내지 않습니다. 개발자는 서버를 운영하지 않습니다.</li>
+    <li>CPU·메모리·배터리 값은 아이폰 안에서만 읽고 표시합니다. 이 값은 어디로도 보내지 않습니다. 개발자는 자기 서버를 두지 않습니다.</li>
+    <li>앱을 고치는 데 참고하려고 구글 애널리틱스(Google LLC)로 사용 통계를 보냅니다. 첫 실행 때 묻는 "사용 통계를 보내시겠어요?"에서 "보내기"를 누르고, 구글 동의 도구가 허용한 경우에만 켜집니다. 보내는 것은 어떤 색과 표시 값을 고르는지, 잠금 화면 카드를 켜고 끄는지, 시작·중지 같은 사용 기록과 앱 열림, 기기 종류, iOS 버전, 대략적인 지역입니다. 이름, 연락처, 위치(GPS), CPU·메모리·배터리 수치는 보내지 않고 광고 식별자(IDFA)도 쓰지 않습니다. 설정 탭 &gt; 사용 통계 &gt; 사용 통계 보내기에서 언제든 끌 수 있습니다.</li>
     <li>앱 화면 맨 아래의 배너 광고는 구글(Google LLC)의 AdMob이 보여 줍니다. 광고를 보여 주는 과정에서 구글의 광고 모듈(Google Mobile Ads SDK)이 기기 식별자 같은 정보를 구글로 직접 보냅니다(2항 표의 다).</li>
     <li>개발자에게 메일로 문의하시면 답장을 위해 메일 주소와 내용을 보관합니다.</li>
   </ul>
@@ -41,17 +42,20 @@
     <thead><tr><th>구분</th><th>항목</th><th>목적</th><th>저장 위치·받는 곳</th><th>보관 기간</th></tr></thead>
     <tbody>
       <tr><td>가. 기기 상태값</td><td>CPU 사용률, 메모리 사용률, 배터리 잔량, 마지막 측정 시각</td><td>다이내믹 아일랜드·잠금 화면 표시</td><td>사용자 아이폰 안(앱 전용 저장 공간). 밖으로 보내지 않음</td><td>마지막 값 하나만 남기고 덮어씀. 앱을 지우면 함께 삭제</td></tr>
-      <tr><td>나. 앱 설정</td><td>고른 캐릭터, 캐릭터 색, 표시할 값 종류</td><td>설정 유지</td><td>사용자 아이폰 안. 밖으로 보내지 않음</td><td>앱을 지우면 함께 삭제</td></tr>
+      <tr><td>나. 앱 설정</td><td>고른 캐릭터, 캐릭터 색, 표시할 값 종류</td><td>설정 유지</td><td>사용자 아이폰 안. 설정 값 자체는 보내지 않습니다. 설정을 바꿨다는 기록만 바 행(사용 통계)으로 보냅니다</td><td>앱을 지우면 함께 삭제</td></tr>
       <tr><td>다. 광고</td><td>기기 식별자(앱·개발자 단위 식별자. 앱이 추적 허용을 요청하지 않으므로 광고 식별자 IDFA는 전달되지 않음), IP 주소와 이를 바탕으로 추정한 대략적인 위치, 본 광고·누른 광고 등 광고 이용 기록, 앱 실행·응답 지연·오류 같은 진단 정보</td><td>광고 표시, 광고 성과 측정, 부정 클릭 방지, 분석</td><td>Google LLC(구글 광고 모듈이 직접 수집)</td><td>구글 개인정보처리방침에 따름</td></tr>
       <tr><td>라. 문의 메일</td><td>메일 주소, 메일에 적힌 이름, 문의 내용, 첨부 파일(기기 기종 등)</td><td>답변, 오류 확인</td><td>개발자의 Gmail 계정(Google LLC)</td><td>답변을 마친 날부터 1년 뒤 삭제</td></tr>
       <tr><td>마. 이 사이트 방문</td><td>IP 주소</td><td>사이트 보안</td><td>GitHub, Inc.(사이트 호스팅 업체가 기록)</td><td>GitHub 정책에 따름</td></tr>
+      <tr><td>바. 사용 통계 (사용 통계 보내기를 켠 경우)</td><td>앱에서 한 일(러너 색 변경, 기준 지표(CPU·메모리·배터리) 변경, 잠금 화면 카드 켬·끔, 시작·중지), 앱이 자동으로 세는 것(첫 실행, 앱 열림·사용 시간, 화면 이동, 앱·iOS 버전), 기기 종류, 언어, 앱 설치마다 무작위로 만들어지는 번호(앱 인스턴스 ID), IP 주소(대략적인 나라·지역 추정에 사용)</td><td>많이 쓰는 기능과 색을 보고 앱을 고치기 위해. 광고에는 쓰지 않음</td><td>Google LLC(구글 애널리틱스). 개발자는 구글 화면에서 숫자로 봄</td><td>개별 기록은 수집일부터 2개월 뒤 삭제(구글 애널리틱스 보관 기간 설정). 개인을 알아볼 수 없는 합계 숫자는 기간 없이 남을 수 있음</td></tr>
     </tbody>
   </table>
   </div>
+  <p>사용 통계(바)에는 광고 식별자(IDFA)와 iOS의 앱 공급자 식별자(IDFV)를 넣지 않도록 설정했고, 광고 맞춤에 쓰도록 허락하는 값은 모두 꺼 두었습니다. 개발자는 이 통계를 다른 회사와 공유하거나 광고 계정과 연결하지 않습니다. 사용 통계는 「개인정보 보호법」 제15조 제1항 제1호(동의)에 따라 처리하며, 첫 실행 때 묻는 질문에서 "보내기"를 누르신 경우에만 켜집니다.</p>
   <p>이 사이트는 쿠키, 방문 분석 도구, 외부 스크립트를 쓰지 않습니다. 앱은 민감정보와 가명정보를 처리하지 않습니다.</p>
 
   <h2>3. 제3자 제공</h2>
   <p>개발자는 가지고 있는 개인정보를 다른 사람이나 회사에 제공하지 않습니다. 2항 표의 다(광고)는 개발자가 받아서 넘기는 것이 아니라, 앱에 들어 있는 구글 광고 모듈이 구글로 직접 보내는 정보입니다. 구글이 이 정보를 쓰는 방식은 <a href="https://policies.google.com/technologies/partner-sites?hl=ko">Google 서비스를 사용하는 사이트 또는 앱에서 Google이 정보를 사용하는 방법</a>과 <a href="https://policies.google.com/privacy?hl=ko">Google 개인정보처리방침</a>에 나와 있습니다.</p>
+  <p>사용 통계(2항 표의 바)는 개발자가 구글 애널리틱스에 맡겨 모으고, 개발자는 구글 화면에서 그 결과를 봅니다. 그래서 4항(처리 위탁)과 5항(국외 이전)에 적었습니다.</p>
 
   <h2>4. 처리 위탁</h2>
   <div class="table-scroll">
@@ -59,6 +63,7 @@
     <thead><tr><th>맡긴 곳</th><th>맡긴 일</th></tr></thead>
     <tbody>
       <tr><td>Google LLC (Gmail)</td><td>문의 메일 보관</td></tr>
+      <tr><td>Google LLC (구글 애널리틱스·Firebase)</td><td>앱 사용 통계 집계와 보관</td></tr>
       <tr><td>GitHub, Inc. (GitHub Pages)</td><td>이 안내 사이트 호스팅</td></tr>
     </tbody>
   </table>
@@ -69,12 +74,17 @@
   <table>
     <thead><tr><th>받는 곳·연락처</th><th>나라</th><th>언제·어떻게</th><th>항목</th><th>목적·보관 기간</th></tr></thead>
     <tbody>
-      <tr><td>Google LLC<br><a href="https://support.google.com/policies/contact/general_privacy_form">개인정보 문의 양식</a></td><td>미국 및 구글 데이터센터가 있는 나라</td><td>앱이 광고를 불러올 때, 메일을 주고받을 때 인터넷으로 전송</td><td>2항 표의 다, 라</td><td>2항 표의 목적·보관 기간과 같음</td></tr>
+      <tr><td>Google LLC<br><a href="https://support.google.com/policies/contact/general_privacy_form">개인정보 문의 양식</a></td><td>미국 및 구글 데이터센터가 있는 나라</td><td>앱이 광고를 불러올 때, 사용 통계 보내기가 켜져 있어 앱을 쓰는 동안 통계를 모아 보낼 때, 메일을 주고받을 때 인터넷으로 전송</td><td>2항 표의 다, 라, 바</td><td>2항 표의 목적·보관 기간과 같음</td></tr>
       <tr><td>GitHub, Inc.<br><a href="https://support.github.com/contact/privacy">개인정보 문의</a></td><td>미국</td><td>이 사이트를 열 때 인터넷으로 전송</td><td>2항 표의 마</td><td>2항 표와 같음</td></tr>
     </tbody>
   </table>
   </div>
-  <p>거부 방법과 그 결과: 광고 정보 전송을 원하지 않으시면 인터넷(와이파이·셀룰러)을 끄고 쓰시면 됩니다. 이때 광고가 나오지 않을 뿐 측정과 아일랜드 표시는 그대로 동작합니다. 메일 문의를 원하지 않으시면 문의하지 않으셔도 앱 이용에 제한이 없습니다.</p>
+  <p>거부 방법과 그 결과</p>
+  <ul>
+    <li>사용 통계: 첫 실행 때 "보내지 않기"를 누르시거나, 설정 탭 &gt; 사용 통계 &gt; 사용 통계 보내기를 끄시면 그때부터 보내지 않습니다. 꺼도 앱의 모든 기능은 그대로 쓰실 수 있습니다. 이미 보낸 개별 기록은 2항의 기간이 지나면 지워집니다.</li>
+    <li>광고 정보: 인터넷(와이파이·셀룰러)을 끄고 쓰시면 광고 정보가 전송되지 않습니다. 이때 광고가 나오지 않을 뿐 측정과 아일랜드 표시는 그대로 동작합니다.</li>
+    <li>메일 문의: 문의하지 않으셔도 앱 이용에 제한이 없습니다.</li>
+  </ul>
 
   <h2>6. 파기 절차와 방법</h2>
   <ul>
@@ -84,20 +94,22 @@
   </ul>
 
   <h2>7. 자동으로 수집하는 장치와 거부 방법</h2>
-  <p>앱은 쿠키를 쓰지 않습니다. 앱 안의 구글 광고 모듈은 광고를 위해 앱·개발자 단위 기기 식별자를 씁니다.</p>
+  <p>앱은 쿠키를 쓰지 않습니다. 앱 안의 구글 광고 모듈은 광고를 위해 앱·개발자 단위 기기 식별자를 씁니다. 앱 안의 구글 애널리틱스(Firebase) 모듈은 사용 통계 보내기가 켜져 있을 때만 동작하며, 앱 설치마다 무작위로 만든 번호(앱 인스턴스 ID)로 같은 설치에서 온 기록을 묶어 셉니다.</p>
   <ul>
     <li>앱은 iOS의 추적 허용(App Tracking Transparency)을 요청하지 않습니다. 그래서 다른 회사 앱·웹사이트와 사용자를 이어 보는 데 쓰이는 광고 식별자(IDFA)는 구글에 전달되지 않습니다.</li>
     <li>유럽경제지역, 영국, 스위스에서는 처음 실행할 때 구글 동의 창이 뜹니다. 나중에 앱의 <b>설정 탭 &gt; 광고 개인정보 설정</b>에서 바꿀 수 있습니다.</li>
     <li>구글 광고 설정: <a href="https://myadcenter.google.com/">내 광고 센터(myadcenter.google.com)</a>에서 맞춤 광고를 끌 수 있습니다.</li>
+    <li>사용 통계: 설정 탭 &gt; 사용 통계 &gt; 사용 통계 보내기 스위치로 끕니다.</li>
   </ul>
 
   <h2>8. 정보주체와 법정대리인의 권리</h2>
   <p>개인정보의 열람, 정정, 삭제, 처리 정지를 아래 메일로 요청하실 수 있습니다. 받은 날부터 10일 안에 처리 결과를 알려 드립니다. 만 14세 미만 아동의 법정대리인도 같은 요청을 할 수 있습니다. 앱은 나이를 묻지 않으며 아동의 정보를 따로 받지 않습니다.</p>
   <p>구글이 가진 광고 정보는 개발자가 열람하거나 지울 수 없습니다. 7항의 설정이나 구글의 <a href="https://support.google.com/policies/contact/general_privacy_form">개인정보 문의 양식</a>을 이용해 주십시오.</p>
+  <p>사용 통계는 이름·메일과 연결되어 있지 않고 설치마다 만든 무작위 번호로만 묶여 있어, 개발자가 특정한 분의 기록을 찾아내 지울 수 없습니다. 사용 통계 보내기를 끄시면 그때부터 보내지 않고, 이미 보낸 개별 기록은 2개월 뒤 구글이 자동으로 지웁니다.</p>
 
   <h2>9. 안전성 확보 조치</h2>
   <ul>
-    <li>개발자는 서버와 데이터베이스를 두지 않아, 앱 사용자의 정보를 모아 두지 않습니다.</li>
+    <li>개발자는 자기 서버와 데이터베이스를 두지 않습니다. 사용 통계는 구글 애널리틱스에만 있고, 그 화면에 들어가는 구글 계정은 2단계 인증으로 보호합니다. 통계 화면을 볼 수 있는 사람은 개발자 한 명입니다.</li>
     <li>기기 안의 값은 iOS가 다른 앱이 읽지 못하게 막는 앱 전용 공간에 저장됩니다.</li>
     <li>문의 메일 계정은 2단계 인증으로 보호합니다.</li>
   </ul>
@@ -117,17 +129,22 @@
 
   <h2>12. 처리방침 변경</h2>
   <p>내용을 바꿀 때는 시행 7일 전부터 이 페이지에 바뀌는 내용과 시행일을 적어 둡니다. 이전 판은 <a href="https://github.com/mrbyun-bot/island-runner-spike/commits/gh-pages/privacy.html">변경 기록</a>에서 보실 수 있습니다.</p>
+  <ul>
+    <li>1.1 (2026년 12월 3일): 사용 통계(구글 애널리틱스) 추가. 앱을 아직 내놓기 전에 고친 것이어서 바로 시행합니다. 1항, 2항 나·바, 3항, 4항, 5항, 7항, 8항, 9항 수정.</li>
+    <li>1.0 (2026년 12월 2일): 처음 게시.</li>
+  </ul>
   </section>
 
   <section id="en" lang="en">
   <h1 style="margin-top:56px">Privacy Policy</h1>
-  <p class="meta">Version 1.0 · Effective December 2, 2026</p>
+  <p class="meta">Version 1.1 · Effective December 3, 2026 · Last revised December 3, 2026</p>
   <p>This policy explains what information Island Runner (the "App") and this website handle, made by an individual developer (the "Developer"). The Korean text above is the original; if the two differ, the Korean text applies.</p>
 
   <h2>1. SUMMARY</h2>
   <ul>
     <li>The App does not ask for or receive your name, phone number, email, location, photos or contacts. There is no sign-up or login.</li>
-    <li>CPU, memory and battery readings are read and shown on your iPhone only. They are not sent to the Developer. The Developer runs no server.</li>
+    <li>CPU, memory and battery readings are read and shown on your iPhone only. They are not sent anywhere. The Developer keeps no server of their own.</li>
+    <li>To improve the App, we receive usage statistics through Google Analytics for Firebase (Google LLC). They are sent only if you tap "Send" when the App asks "Send usage statistics?" on first launch and Google's consent tool allows it. What is sent: usage records such as changing the runner color or metric, turning the Lock Screen card on or off, and start/stop, plus app opens, device model, iOS version and approximate region. We do not send your name, contact details, location (GPS) or CPU, memory and battery readings, and we do not use the advertising identifier (IDFA). You can turn this off anytime in <b>Settings &gt; Usage statistics &gt; Send usage statistics</b>.</li>
     <li>Banner ads inside the App are served by Google AdMob (Google LLC). To serve them, Google's ad module (Google Mobile Ads SDK) sends information such as device identifiers directly to Google (row C below).</li>
     <li>If you email us, we keep your email address and message to reply.</li>
   </ul>
@@ -138,23 +155,30 @@
     <thead><tr><th>Type</th><th>Items</th><th>Purpose</th><th>Stored at / received by</th><th>Retention</th></tr></thead>
     <tbody>
       <tr><td>A. Device readings</td><td>CPU usage, memory usage, battery level, time of last reading</td><td>Display in the Dynamic Island and Lock Screen</td><td>Your iPhone only (app container). Never sent off the device</td><td>Only the latest value is kept and overwritten; deleted with the App</td></tr>
-      <tr><td>B. App settings</td><td>Chosen character, color, metric</td><td>Remember your settings</td><td>Your iPhone only</td><td>Deleted with the App</td></tr>
+      <tr><td>B. App settings</td><td>Chosen character, color, metric</td><td>Remember your settings</td><td>Your iPhone only. Setting values themselves are not sent; the fact that you changed a setting is sent as usage statistics (row F)</td><td>Deleted with the App</td></tr>
       <tr><td>C. Advertising</td><td>Device identifiers (app- or developer-scoped; the App never requests tracking permission, so the advertising identifier, IDFA, is not shared), IP address and approximate location derived from it, ad interaction data (ads seen or tapped), diagnostics such as launch time, hangs and crashes</td><td>Serving and measuring ads, preventing invalid clicks, analytics</td><td>Google LLC, collected directly by its SDK</td><td>Per Google's Privacy Policy</td></tr>
       <tr><td>D. Support email</td><td>Email address, name if included, message, attachments</td><td>Replying, investigating problems</td><td>Developer's Gmail account (Google LLC)</td><td>Deleted 1 year after the reply is finished</td></tr>
       <tr><td>E. Visiting this site</td><td>IP address</td><td>Site security</td><td>GitHub, Inc. (host)</td><td>Per GitHub's policy</td></tr>
+      <tr><td>F. Usage statistics (if "Send usage statistics" is on)</td><td>What you do in the App (changing runner color or metric (CPU, memory, battery), Lock Screen card on/off, start/stop); counts the SDK collects automatically (first open, app opens and time spent, screens, app and iOS version); device model, language; a random per-install number (app instance ID); IP address (used to estimate country/region)</td><td>Understanding which features and colors are used, to improve the App. Not used for advertising</td><td>Google LLC (Google Analytics for Firebase), viewed by the Developer as numbers in Google's console</td><td>Individual records are deleted 2 months after collection (Google Analytics retention setting). Aggregate counts that cannot identify you may remain</td></tr>
     </tbody>
   </table>
   </div>
+  <p>Usage statistics (row F) are set up without the advertising identifier (IDFA) or the vendor identifier (IDFV), and all consent values that allow ad personalization are off. The Developer does not share these statistics with other companies or link them to an advertising account. They are processed on the basis of your consent, and only if you tap "Send" on first launch.</p>
   <p>This website uses no cookies, analytics or third-party scripts. The App does not process sensitive or pseudonymized information.</p>
 
   <h2>3. SHARING</h2>
-  <p>The Developer does not share personal information with anyone. Row C is not collected by the Developer and passed on; Google's SDK inside the App sends it to Google directly. See <a href="https://policies.google.com/technologies/partner-sites">How Google uses information from sites or apps that use our services</a> and the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</p>
+  <p>The Developer does not share personal information with anyone. Row C is not collected by the Developer and passed on; Google's SDK inside the App sends it to Google directly. See <a href="https://policies.google.com/technologies/partner-sites">How Google uses information from sites or apps that use our services</a> and the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>. Usage statistics (row F) are collected by Google Analytics on the Developer's behalf, and the Developer sees the results in Google's console; see sections 4 and 5.</p>
 
   <h2>4. SERVICE PROVIDERS</h2>
-  <p>Google LLC (Gmail) stores support email. GitHub, Inc. (GitHub Pages) hosts this website.</p>
+  <p>Google LLC (Gmail) stores support email. Google LLC (Google Analytics for Firebase) collects, aggregates and stores usage statistics. GitHub, Inc. (GitHub Pages) hosts this website.</p>
 
   <h2>5. INTERNATIONAL TRANSFERS</h2>
-  <p>Rows C and D go to Google LLC (United States and other countries where Google has data centers) over the internet when the App loads an ad or when emails are exchanged. Row E goes to GitHub, Inc. (United States) when you open this site. To stop ad data from being sent, turn off Wi-Fi and cellular data: ads will not load, but readings and the Dynamic Island keep working.</p>
+  <p>Rows C, D and F go to Google LLC (United States and other countries where Google has data centers) over the internet when the App loads an ad, when usage statistics are sent while you use the App, or when emails are exchanged. Row E goes to GitHub, Inc. (United States) when you open this site.</p>
+  <p>How to refuse, and what happens:</p>
+  <ul>
+    <li>Usage statistics: tap "Don't send" on first launch, or turn off <b>Settings &gt; Usage statistics &gt; Send usage statistics</b>. Nothing is sent from then on, and every feature keeps working. Individual records already sent are deleted after the period in section 2.</li>
+    <li>Ad data: turn off Wi-Fi and cellular data. Ads will not load, but readings and the Dynamic Island keep working.</li>
+  </ul>
 
   <h2>6. DELETION</h2>
   <p>Readings and settings on your iPhone are removed by iOS when you delete the App. Support emails are permanently deleted from Gmail after the retention period.</p>
@@ -164,13 +188,15 @@
     <li>The App does not request App Tracking Transparency permission, so the advertising identifier (IDFA) is not shared with Google.</li>
     <li>In the EEA, the UK and Switzerland, Google's consent form appears on first launch. You can change your choice later in the App's <b>Settings tab &gt; Ad privacy settings</b>.</li>
     <li>Google ad settings: <a href="https://myadcenter.google.com/">My Ad Center</a>.</li>
+    <li>Usage statistics: turn off <b>Settings &gt; Usage statistics &gt; Send usage statistics</b>.</li>
+    <li>The App does not use cookies. Google Analytics stores a random per-install number (app instance ID) to group records from the same install, and only runs while "Send usage statistics" is on.</li>
   </ul>
 
   <h2>8. YOUR RIGHTS</h2>
-  <p>You may ask to access, correct, delete or stop processing your information by email. We will reply within 10 days. Parents or guardians of children under 14 may make the same requests. The App does not ask for age and does not knowingly collect children's information. For data held by Google, use the controls above or Google's <a href="https://support.google.com/policies/contact/general_privacy_form">privacy contact form</a>.</p>
+  <p>You may ask to access, correct, delete or stop processing your information by email. We will reply within 10 days. Parents or guardians of children under 14 may make the same requests. The App does not ask for age and does not knowingly collect children's information. For data held by Google, use the controls above or Google's <a href="https://support.google.com/policies/contact/general_privacy_form">privacy contact form</a>. Usage statistics are not linked to your name or email, only to a random per-install number, so the Developer cannot find and delete one person's records. Turning the switch off stops sending, and Google deletes individual records already sent after 2 months.</p>
 
   <h2>9. SECURITY</h2>
-  <p>The Developer keeps no server or database of App users. On-device data is stored in the App's sandbox. The support mailbox is protected by two-step verification.</p>
+  <p>The Developer keeps no server or database of their own. Usage statistics are stored only in Google Analytics, and the Google account that opens that console is protected by two-step verification; only the Developer can view it. On-device data is stored in the App's sandbox. The support mailbox is protected by two-step verification.</p>
 
   <h2>10. CONTACT</h2>
   <p>Privacy officer: the Island Runner developer (individual; same as the seller name on the App Store)</p>
@@ -178,6 +204,10 @@
 
   <h2>11. CHANGES</h2>
   <p>We will post changes on this page at least 7 days before they take effect. Earlier versions are in the <a href="https://github.com/mrbyun-bot/island-runner-spike/commits/gh-pages/privacy.html">change history</a>.</p>
+  <ul>
+    <li>1.1 (December 3, 2026): Added usage statistics (Google Analytics). Made before the App was released, so effective immediately. Sections 1, 2 (B, F), 3, 4, 5, 7, 8, 9 changed.</li>
+    <li>1.0 (December 2, 2026): First published.</li>
+  </ul>
   </section>
 </main>
 
