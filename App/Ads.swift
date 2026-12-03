@@ -103,6 +103,7 @@ final class AdsManager: ObservableObject {
             startSDKIfNeeded()
         }
         canShowAds = info.canRequestAds && sdkStarted
+        if info.canRequestAds { Telemetry.startIfAllowed() }
         if canShowAds {
             if diagnostic == "시작 전" || diagnostic.hasPrefix("동의") { diagnostic = "SDK 시작됨 · 배너 요청 대기" }
         } else {

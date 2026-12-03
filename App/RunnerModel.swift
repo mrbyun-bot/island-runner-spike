@@ -241,6 +241,7 @@ final class RunnerModel: ObservableObject {
     func setShowLockCard(_ on: Bool) async {
         showLockCard = on
         defaults.set(on, forKey: Key.showLockCard)
+        Telemetry.log("lock_card_toggled", ["on": on ? 1 : 0])
         await pushToActivity(force: true)
     }
 
@@ -248,6 +249,7 @@ final class RunnerModel: ObservableObject {
     func startActivity() async {
         let now = Date()
         await activity.start(art: effectiveArt, mode: mode, state: currentState(anchor: now))
+        Telemetry.log("activity_started")
         lastSentAt = now
         lastSentTier = tier
         lastSentValue = basisValue
@@ -259,6 +261,7 @@ final class RunnerModel: ObservableObject {
 
     /// [중지]
     func stopActivity() async {
+        Telemetry.log("activity_stopped")
         defaults.set(false, forKey: Key.wantsRunning)
         await activity.endAll()
     }
@@ -305,6 +308,7 @@ final class RunnerModel: ObservableObject {
         guard choices.setColor(color, for: selectedCharacterID) else { return }
         selectedColorID = color
         devColor = nil
+        Telemetry.log("color_changed", ["color": color])
         await pushToActivity(force: true)
     }
 
@@ -312,6 +316,7 @@ final class RunnerModel: ObservableObject {
         guard metric != basis else { return }
         basis = metric
         defaults.set(metric.rawValue, forKey: Key.basis)
+        Telemetry.log("basis_changed", ["metric": metric.rawValue])
         tier = manualTier ?? SpeedRule.tier(forPercent: basisValue)
         saveLast()
         await pushToActivity(force: true)

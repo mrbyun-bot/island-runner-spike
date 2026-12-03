@@ -6,6 +6,7 @@
 #   ASC_ISSUER_ID   발급자 ID
 #   ASC_KEY_P8      내려받은 AuthKey_XXXX.p8 파일의 내용 전체(-----BEGIN PRIVATE KEY----- 줄 포함)
 #   TEAM_ID         유료 개발자 팀 ID(영문·숫자 10자리)
+#   (선택) GOOGLE_SERVICE_INFO_B64  파이어베이스 GoogleService-Info.plist 를 base64 로 바꾼 글자(통계 켜기)
 #   (선택) ADMOB_APP_ID, ADMOB_BANNER_ID  실제 광고 ID. real_ads 를 켤 때만 쓴다.
 name: testflight
 
@@ -102,6 +103,18 @@ jobs:
           } > Config/Local.xcconfig
           # 비밀 값은 출력하지 않는다. 키 이름만 확인
           sed -E 's/=.*/= (값 숨김)/' Config/Local.xcconfig
+
+      - name: 파이어베이스 설정 파일 (비밀 값이 있을 때만)
+        env:
+          GSI_B64: ${{ secrets.GOOGLE_SERVICE_INFO_B64 }}
+        run: |
+          if [ -n "$GSI_B64" ]; then
+            printf '%s' "$GSI_B64" | tr -d ' \n\r' | base64 --decode > App/GoogleService-Info.plist
+            plutil -lint App/GoogleService-Info.plist
+            echo "통계 설정 파일 넣음(내용은 출력하지 않음)"
+          else
+            echo "GOOGLE_SERVICE_INFO_B64 없음: 통계 꺼진 빌드"
+          fi
 
       - name: API 키 파일 만들기
         env:

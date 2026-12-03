@@ -51,6 +51,11 @@ packages:
   GoogleUserMessagingPlatform:
     url: https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git
     exactVersion: 3.1.0
+  # 구글 애널리틱스(파이어베이스). 앱 통계용. 2026-11-13 공개된 13.2.0 로 고정.
+  # 광고 식별자(IDFA)를 쓰지 않도록 FirebaseAnalyticsCore 를 붙인다(App/Telemetry.swift 머리말).
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk.git
+    exactVersion: 13.2.0
 targets:
   SpikeApp:
     type: application
@@ -109,6 +114,12 @@ targets:
         GADApplicationIdentifier: $(ADMOB_APP_ID)
         # 출시 빌드의 배너 광고 단위 ID (App/Ads.swift 가 읽음. 디버그 빌드는 늘 테스트 ID)
         IRAdMobBannerID: $(ADMOB_BANNER_ID)
+        # 파이어베이스 통계: 동의 확인 전에는 켜지지 않게 하고(App/Telemetry.swift 가 켬), 광고 관련 수집은 모두 끈다.
+        FIREBASE_ANALYTICS_COLLECTION_ENABLED: false
+        GOOGLE_ANALYTICS_IDFV_COLLECTION_ENABLED: false
+        GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_STORAGE: false
+        GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_USER_DATA: false
+        GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS: false
         # 구글이 Info.plist 에 넣으라고 한 SKAdNetwork 목록 50개(구글 1 + 제3자 구매자 49).
         # 출처: https://developers.google.com/admob/ios/quick-start "Update your Info.plist" (2026-12-02 확인)
         SKAdNetworkItems:
@@ -204,6 +215,10 @@ targets:
         product: GoogleMobileAds
       - package: GoogleUserMessagingPlatform
         product: GoogleUserMessagingPlatform
+      - package: Firebase
+        product: FirebaseAnalyticsCore
+      - package: Firebase
+        product: FirebaseCore
   RunnerLiveActivity:
     type: app-extension
     platform: iOS
