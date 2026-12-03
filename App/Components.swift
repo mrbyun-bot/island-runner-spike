@@ -127,7 +127,7 @@ struct TierRuler: View {
     private let weights: [CGFloat] = SpeedRule.segmentWeights.map { CGFloat($0) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 16) {
             GeometryReader { proxy in
                 let gap: CGFloat = 2
                 let usable = proxy.size.width - gap * CGFloat(weights.count - 1)
@@ -147,14 +147,17 @@ struct TierRuler: View {
                         }
                     }
                     if let v = value {
+                        // 현재 칸이 액정색 채움이라 같은 색 선은 안 보였다(12/3). 바탕색 선에 액정색 테두리를 둘러,
+                        // 칸 안에서는 어두운 선으로, 칸 밖(위아래로 튀어나온 부분)에서는 밝은 윤곽으로 보이게 한다.
                         Rectangle()
-                            .fill(IR.text1)
-                            .frame(width: 2, height: proxy.size.height + 8)
-                            .offset(x: markerX(v, usable: usable, gap: gap) - 1)
+                            .fill(IR.background)
+                            .overlay(Rectangle().stroke(IR.text1, lineWidth: 1))
+                            .frame(width: 4, height: proxy.size.height + 12)
+                            .offset(x: markerX(v, usable: usable, gap: gap) - 2)
                     }
                 }
             }
-            .frame(height: 28)
+            .frame(height: 32)
             // 눈금 글자: 칸 경계(10%, 30%, 50%, 80%) 바로 아래에 왼쪽을 맞춘다.
             GeometryReader { proxy in
                 let bounds = SpeedRule.bounds
@@ -170,7 +173,7 @@ struct TierRuler: View {
                 .monospacedDigit()
                 .foregroundStyle(IR.text3)
             }
-            .frame(height: 16)
+            .frame(height: 18)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("속도 단계 \(SpeedRule.name(tier))")
