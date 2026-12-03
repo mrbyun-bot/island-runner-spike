@@ -128,7 +128,7 @@ jobs:
             -authenticationKeyPath "$KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            | tee build/archive.log | tail -n 40
+            2>&1 | tee build/archive.log | tail -n 40
 
       - name: 올리기 설정 파일 만들기
         env:
@@ -163,7 +163,7 @@ jobs:
             -authenticationKeyPath "$KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            | tee build/export.log | tail -n 40
+            2>&1 | tee build/export.log | tail -n 40
           echo "올리기 끝. 10~30분 뒤 App Store Connect > TestFlight 에 빌드 $((100 + BUILD_NUMBER)) 가 보입니다."
 
       - name: 실패 원인 요약 (주석으로 보임, 비밀 값은 GitHub 이 자동으로 가림)
