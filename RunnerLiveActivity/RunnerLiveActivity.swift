@@ -59,6 +59,10 @@ struct RunnerLiveActivity: Widget {
         return RunnerSprite(tier: context.state.speedTier, anchor: context.state.anchor,
                             art: art, color: context.state.color, mode: context.attributes.mode,
                             size: size)
+            // 작게·최소 표시: 세로로는 시스템이 준 칸 높이 전체를 받아 그 안 가운데에 둔다.
+            // 알약이 길어지는 처음 순간에 칸이 위에 붙은 채 아래로 밀려 잘리는 것을 막으려는 시도(12/3, 효과 미확인).
+            // 가로 폭은 늘리지 않는다(작게 표시 폭이 넓어지지 않게). 되돌리려면 이 줄만 지운다.
+            .frame(maxHeight: place == "expanded" ? nil : CGFloat.infinity, alignment: .center)
     }
 }
 
