@@ -4,20 +4,20 @@
 import XCTest
 
 final class FrameScheduleTests: XCTestCase {
-    /// 사용자 결정(12/1) 5단계 표: (단계, 한 바퀴 초, 장당 격자 칸, 주기 초, 타이머 글자 수(schedule.py 출력))
-    private let expected: [(tier: Int, loop: Double, holdCells: Int, cycle: Int, timers: Int)] = [
-        (0, 2.0, 8, 2, 2),     // 쉼
-        (1, 2.0, 4, 2, 8),     // 걷기
-        (2, 1.5, 3, 3, 16),    // 느림 (3초 주기)
-        (3, 1.0, 2, 2, 16),    // 보통
-        (4, 0.5, 1, 2, 32),    // 빠름 (가장 많음, 11/28 실기기 확인한 배치 그대로)
+    /// 사용자 결정(12/1) 5단계 표 + 12/3 겹침: (단계, 한 바퀴 초, 격자 fps, 장당 격자 칸, 주기 초, 타이머 글자 수(schedule.py 출력))
+    private let expected: [(tier: Int, loop: Double, grid: Int, holdCells: Int, cycle: Int, timers: Int)] = [
+        (0, 2.0, 8, 8, 2, 4),      // 쉼 (겹침으로 2 → 4)
+        (1, 2.0, 8, 4, 2, 8),      // 걷기
+        (2, 1.5, 8, 3, 3, 16),     // 느림 (3초 주기)
+        (3, 1.0, 8, 2, 2, 16),     // 보통
+        (4, 0.5, 16, 2, 2, 32),    // 빠름 (가장 많음, 11/28 실기기 확인한 개수 그대로. 16 격자)
     ]
 
     func testLoopAndHoldMatchDecisionTable() {
         XCTAssertEqual(FrameSchedule.tiers.count, 5)
         for e in expected {
             let p = FrameSchedule.plan(tier: e.tier)
-            XCTAssertEqual(p.gridFPS, 8, "단계 \(e.tier) 격자")
+            XCTAssertEqual(p.gridFPS, e.grid, "단계 \(e.tier) 격자")
             XCTAssertEqual(p.loopSeconds, e.loop, accuracy: 1e-9, "단계 \(e.tier) 한 바퀴")
             XCTAssertEqual(p.holdCells, e.holdCells, "단계 \(e.tier) 장당 격자 칸")
             XCTAssertEqual(p.cycleSeconds, e.cycle, "단계 \(e.tier) 주기")
@@ -31,15 +31,16 @@ final class FrameScheduleTests: XCTestCase {
         XCTAssertEqual(FrameSchedule.fast, 4)
     }
 
-    /// 11/27~11/28 에 맥·실기기에서 돈 배치(쉼·보통·빠름)가 5단계로 바뀌면서 달라지지 않았는지.
-    /// 빠름 2초 주기의 첫 두 구간: [0,1) 짝@0 ∧ 홀@1, [8,9) 홀@0 ∧ 짝@1 (schedule.py 출력)
+    /// 11/27~11/28 에 맥·실기기에서 돈 배치(쉼·보통·빠름)와 같은 시각의 타이머를 쓰는지. 겹침 없는 방식(overlap: false)으로 본다.
+    /// 빠름은 12/3 에 16 격자가 됐다(1칸 = 0.0625초). 11/28 의 [0,1) 짝@0 ∧ 홀@1 (8 격자) = [0,2) 짝@0 ∧ 홀@2 (16 격자) 로 같은 시각이다.
     func testFastPlanUnchangedFromDeviceRun() {
-        let fast = FrameSchedule.plan(tier: FrameSchedule.fast)
-        XCTAssertEqual(fast.frames[0][0], MaskCell(startCell: 0, endCell: 1, conditions: [
-            TimerCondition(offsetCells: 0, parity: .even), TimerCondition(offsetCells: 1, parity: .odd)]))
-        XCTAssertEqual(fast.frames[0][2], MaskCell(startCell: 8, endCell: 9, conditions: [
-            TimerCondition(offsetCells: 0, parity: .odd), TimerCondition(offsetCells: 1, parity: .even)]))
-        let rest = FrameSchedule.plan(tier: FrameSchedule.rest)
+        let fast = FrameSchedule.plan(tier: FrameSchedule.fast, overlap: false)
+        XCTAssertEqual(fast.frames[0][0], MaskCell(startCell: 0, endCell: 2, conditions: [
+            TimerCondition(offsetCells: 0, parity: .even), TimerCondition(offsetCells: 2, parity: .odd)]))
+        XCTAssertEqual(fast.frames[0][2], MaskCell(startCell: 16, endCell: 18, conditions: [
+            TimerCondition(offsetCells: 0, parity: .odd), TimerCondition(offsetCells: 2, parity: .even)]))
+        XCTAssertFalse(fast.overlap)
+        let rest = FrameSchedule.plan(tier: FrameSchedule.rest, overlap: false)
         XCTAssertEqual(rest.frames[1], [MaskCell(startCell: 8, endCell: 16, conditions: [
             TimerCondition(offsetCells: 0, parity: .odd)])])
     }
@@ -81,20 +82,50 @@ final class FrameScheduleTests: XCTestCase {
         }
     }
 
-    /// 2초 주기 여러 번(음수 시각 포함)을 격자 칸의 1/10 간격 가운데 점으로 훑어,
-    /// 항상 정확히 한 프레임만 보이고 그 프레임이 설계값과 같은지 본다 (겹침 0, 빈 시간 0).
+    /// 여러 주기(음수 시각 포함)를 격자 칸의 1/10 간격 가운데 점으로 훑는다.
+    /// 겹침 없는 방식: 항상 정확히 한 프레임이 보이고 설계값과 같다.
+    /// 겹침 방식(12/3): 비는 순간이 없고, 한꺼번에 열린 프레임은 2개 이하이며, 번호가 가장 작은(맨 위) 프레임이 설계값과 같다.
     func testExactlyOneFrameVisibleAndMatchesDesign() {
         for tier in 0..<FrameSchedule.tiers.count {
-            let p = FrameSchedule.plan(tier: tier)
-            let sub = 10
-            let steps = 3 * p.cycleSeconds * p.gridFPS * sub
-            for k in (-p.cycleSeconds * p.gridFPS * sub)..<steps {
-                let w = (Double(k) + 0.5) / Double(p.gridFPS * sub)
-                let v = FrameSchedule.visibleFrames(p, elapsed: w)
-                XCTAssertEqual(v, [FrameSchedule.designedFrame(p, elapsed: w)], "단계 \(tier) w=\(w)")
-                if v.count != 1 { return }
+            for overlap in [false, true] {
+                let p = FrameSchedule.plan(tier: tier, overlap: overlap)
+                let sub = 10
+                let steps = 3 * p.cycleSeconds * p.gridFPS * sub
+                for k in (-p.cycleSeconds * p.gridFPS * sub)..<steps {
+                    let w = (Double(k) + 0.5) / Double(p.gridFPS * sub)
+                    let v = FrameSchedule.visibleFrames(p, elapsed: w)
+                    let designed = FrameSchedule.designedFrame(p, elapsed: w)
+                    if overlap {
+                        XCTAssertFalse(v.isEmpty, "겹침 단계 \(tier) w=\(w) 비어 있음")
+                        XCTAssertLessThanOrEqual(v.count, 2, "겹침 단계 \(tier) w=\(w) 세 장면이 열림")
+                        XCTAssertEqual(FrameSchedule.shownFrame(p, elapsed: w), designed, "겹침 단계 \(tier) w=\(w)")
+                        if v.isEmpty || v.count > 2 || FrameSchedule.shownFrame(p, elapsed: w) != designed { return }
+                    } else {
+                        XCTAssertEqual(v, [designed], "단계 \(tier) w=\(w)")
+                        if v.count != 1 { return }
+                    }
+                }
             }
         }
+    }
+
+    /// 겹침 방식은 번호가 작은 프레임이 위에 오게 거꾸로 쌓고, 이전 방식은 순서대로 쌓는다.
+    func testFrameDrawOrderFollowsOverlap() {
+        XCTAssertTrue(FrameSchedule.overlapEnabled)
+        XCTAssertEqual(frameDrawOrder(FrameSchedule.plan(tier: FrameSchedule.normal, overlap: true)), [3, 2, 1, 0])
+        XCTAssertEqual(frameDrawOrder(FrameSchedule.plan(tier: FrameSchedule.rest, overlap: true)), [1, 0])
+        XCTAssertEqual(frameDrawOrder(FrameSchedule.plan(tier: FrameSchedule.normal, overlap: false)), [0, 1, 2, 3])
+    }
+
+    /// 겹침 창: 프레임 0 은 원래 구간 그대로, 맨 아래 프레임은 앞뒤로 D칸 늘어난다.
+    func testOverlapWindowsExtendAsDesigned() {
+        let normal = FrameSchedule.plan(tier: FrameSchedule.normal, overlap: true)
+        XCTAssertEqual(normal.frames[0][0].startCell, 0)
+        XCTAssertEqual(normal.frames[0][0].endCell, 2)          // 프레임 0: [0,2)
+        XCTAssertEqual(normal.frames[1][0].startCell, 1)
+        XCTAssertEqual(normal.frames[1][0].endCell, 4)          // 프레임 1: [1,4) = [2-1, 4)
+        XCTAssertEqual(normal.frames[3][0].startCell, 5)
+        XCTAssertEqual(normal.frames[3][0].endCell, 9)          // 맨 아래 프레임: [6-1, 8+1)
     }
 
     func testOffsetsAreInsideOneSecond() {

@@ -72,6 +72,8 @@ public struct TierPlan: Equatable {
     public let cycleSeconds: Int
     /// frames[i] = i 번 프레임을 비추는 구간들
     public let frames: [[MaskCell]]
+    /// 창을 겹쳐 만들었는지(겹침 방식이면 SpriteView 가 번호가 작은 프레임을 위에 쌓는다)
+    public let overlap: Bool
 
     public var holdSeconds: Double { Double(holdCells) / Double(gridFPS) }
     public var loopSeconds: Double { holdSeconds * Double(frameCount) }
@@ -80,14 +82,14 @@ public struct TierPlan: Equatable {
 }
 
 public enum FrameSchedule {
-    /// 사용자 결정(12/1) 5단계. 0 쉼, 1 걷기, 2 느림, 3 보통, 4 빠름. 모두 8fps 격자.
+    /// 사용자 결정(12/1) 5단계. 0 쉼, 1 걷기, 2 느림, 3 보통, 4 빠름. 빠름만 16 격자, 나머지는 8 격자.
     /// (11/27 의 12fps "최고" 단계는 이번에 뺐다. gridFPS 12 도 계산은 그대로 된다.)
     public static let tiers: [(name: String, gridFPS: Int, frameCount: Int, holdCells: Int, cycleSeconds: Int)] = [
         ("rest", 8, 2, 8, 2),     // 쉼   한 바퀴 2.0초, 장당 1.0초
         ("walk", 8, 4, 4, 2),     // 걷기 한 바퀴 2.0초, 장당 0.5초
         ("slow", 8, 4, 3, 3),     // 느림 한 바퀴 1.5초, 장당 0.375초 (3초 주기, IRMask3R* 폰트)
         ("normal", 8, 4, 2, 2),   // 보통 한 바퀴 1.0초, 장당 0.25초
-        ("fast", 8, 4, 1, 2),     // 빠름 한 바퀴 0.5초, 장당 0.125초
+        ("fast", 16, 4, 2, 2),    // 빠름 한 바퀴 0.5초, 장당 0.125초 (16 격자: 겹침 D 를 장당의 절반 62ms 로 두려고. 12/3)
     ]
 
     /// 단계 번호 (테스트·실행 인자·주소 islandrunner://tier/N 이 같은 번호를 쓴다)
@@ -124,25 +126,51 @@ public enum FrameSchedule {
         ["IRMaskEven", "IRMaskOdd", "IRMask3R0", "IRMask3R1", "IRMask3R2"]
     }
 
-    public static func plan(tier rawTier: Int) -> TierPlan {
+    /// 겹침(12/3). 실기기 녹화(4초, 30fps)에서 장면이 바뀌는 15번 중 4번(27%)이 한 프레임 빈 화면이었다.
+    /// 장면 창의 가장자리는 서로 다른 타이머 글자가 정하고 시스템이 글자를 조금씩 다른 순간에 갱신하기 때문이다.
+    /// 창을 겹치게 늘리고, 그림을 검정 배경으로 불투명하게(tools/flatten_black.py) 만들고, 쌓는 순서를
+    /// "번호가 작을수록 위"로 한다(SpriteView). 보이는 것 = 열린 프레임 중 번호가 가장 작은 것.
+    ///   프레임 0:        [s, e)          원래 구간
+    ///   프레임 1 ..< n-1: [s - D, e)      D칸 먼저 켜 두고 바로 위 프레임 밑에서 기다림
+    ///   프레임 n-1:      [s - D, e + D)  먼저 켜 두고 끝도 늘려, 0번이 켜질 때까지 비지 않게 함
+    /// 타이머가 흔들리지 않으면 보이는 프레임은 설계와 정확히 같다. 같은 계산: tools/schedule.py.
+    /// 문제가 생기면 overlapEnabled 만 false 로 바꾸면 이전 방식(창을 맞붙임)으로 돌아간다.
+    public static let overlapEnabled = true
+    /// D (격자 칸). 장당 칸이 2D 이상이어야 세 프레임이 한꺼번에 열려 순서가 꼬이는 일이 없다.
+    public static let overlapCells = 1
+
+    public static func plan(tier rawTier: Int, overlap: Bool = FrameSchedule.overlapEnabled) -> TierPlan {
         let tier = clampTier(rawTier)
         let t = tiers[tier]
         let cellsPerCycle = t.cycleSeconds * t.gridFPS
         precondition(cellsPerCycle % (t.holdCells * t.frameCount) == 0, "한 바퀴가 주기를 나누지 않음")
+        let ov = overlap ? overlapCells : 0
 
         var frames = Array(repeating: [MaskCell](), count: t.frameCount)
         var start = 0
         while start < cellsPerCycle {
             let frame = (start / t.holdCells) % t.frameCount
-            var end = start + 1
-            while end < cellsPerCycle && (end / t.holdCells) % t.frameCount == frame { end += 1 }
-            frames[frame].append(MaskCell(startCell: start, endCell: end,
-                                          conditions: conditions(start: start, end: end, gridFPS: t.gridFPS,
-                                                                 modulus: t.cycleSeconds)))
-            start = end
+            var lo = start
+            var hi = start + t.holdCells
+            if frame >= 1 { lo -= ov }
+            if frame == t.frameCount - 1 { hi += ov }
+            if lo < 0 {            // 음수 칸은 쓰지 않는다(Swift 의 % 는 음수에서 다르다). 한 주기 뒤로 옮긴다.
+                lo += cellsPerCycle
+                hi += cellsPerCycle
+            }
+            var a = lo
+            while a < hi {         // 창 하나는 1초(= gridFPS 칸)를 넘을 수 없어 나눈다. 같은 프레임의 창들은 합집합.
+                let b = min(hi, a + t.gridFPS)
+                frames[frame].append(MaskCell(startCell: a, endCell: b,
+                                              conditions: conditions(start: a, end: b, gridFPS: t.gridFPS,
+                                                                     modulus: t.cycleSeconds)))
+                if b >= hi { break }
+                a = b - ov         // 나눈 창끼리도 D칸 겹친다(맞붙이면 그 자리가 다시 빈 프레임이 된다)
+            }
+            start += t.holdCells
         }
         return TierPlan(tier: tier, name: t.name, gridFPS: t.gridFPS, frameCount: t.frameCount,
-                        holdCells: t.holdCells, cycleSeconds: t.cycleSeconds, frames: frames)
+                        holdCells: t.holdCells, cycleSeconds: t.cycleSeconds, frames: frames, overlap: overlap)
     }
 
     /// [start, end) 구간을 타이머 조건으로 바꾼다. 길이는 1초 이하여야 한다. (cells >= 0)
@@ -182,6 +210,11 @@ public enum FrameSchedule {
             if on { out.append(i) }
         }
         return out
+    }
+
+    /// 화면에 실제로 보이는 프레임. 겹침 방식은 열린 프레임 중 번호가 가장 작은 것(맨 위), 열린 것이 없으면 nil.
+    public static func shownFrame(_ plan: TierPlan, elapsed w: Double) -> Int? {
+        visibleFrames(plan, elapsed: w).min()
     }
 
     /// 설계상 w 순간에 보여야 할 프레임 (결정 문서 정의: floor(w / 장당 유지) mod 프레임 수)

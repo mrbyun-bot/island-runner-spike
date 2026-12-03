@@ -61,6 +61,20 @@ def png_size(path):
     return struct.unpack(">II", head[16:24])
 
 
+def png_color_type(path):
+    """PNG 색 종류 바이트(IHDR). 0 회색, 2 RGB, 3 팔레트, 4 회색+투명, 6 RGBA."""
+    with open(path, "rb") as f:
+        head = f.read(26)
+    return head[25] if len(head) >= 26 else None
+
+
+def overlap_enabled():
+    """Shared/FrameSchedule.swift 의 overlapEnabled (겹침 방식이면 캐릭터 그림이 불투명해야 한다)"""
+    text = (ROOT / "Shared" / "FrameSchedule.swift").read_text(encoding="utf-8")
+    m = re.search(r"overlapEnabled\s*=\s*(true|false)", text)
+    return bool(m and m.group(1) == "true")
+
+
 def bundle_names():
     """번들에 들어가는 PNG(src/, preview/, preview-*.png 제외 — project.yml excludes 와 같게)의 이름 → 경로 목록"""
     seen = {}
@@ -72,7 +86,12 @@ def bundle_names():
     return seen
 
 
+OVERLAP = overlap_enabled()
+
+
 def check_file(path, px, tag, problems):
+    if OVERLAP and path.exists() and CHAR_DIR in path.parents and png_color_type(path) in (4, 6):
+        problems.append(f"[{tag}] 투명 배경 그림(겹침 방식은 검정 배경 불투명 필요, python3 tools/flatten_black.py): {path.relative_to(ROOT)}")
     size = png_size(path)
     if size is None:
         problems.append(f"[{tag}] PNG 아님: {path.relative_to(ROOT)}")

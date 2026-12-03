@@ -113,7 +113,9 @@ public struct RunnerSprite: View {
                         if let base = assets.base {
                             SpriteImage(name: base, size: size)
                         }
-                        ForEach(0..<plan.frameCount, id: \.self) { i in
+                        // 겹침 방식: 번호가 작은 프레임이 위로 오게 거꾸로 쌓는다(마지막에 그린 것이 맨 위).
+                        // 이전 방식(창을 맞붙임)은 서로 겹치지 않아 순서가 상관없다.
+                        ForEach(frameDrawOrder(plan), id: \.self) { i in
                             SpriteImage(name: assets.frames[i], size: size)
                                 .mask {
                                     ZStack {
@@ -237,4 +239,10 @@ struct SpriteImage: View {
         }
         return nil
     }
+}
+
+/// 프레임을 쌓는 순서(먼저 그린 것이 아래). 겹침 방식은 큰 번호부터, 이전 방식은 작은 번호부터.
+func frameDrawOrder(_ plan: TierPlan) -> [Int] {
+    let order = Array(0..<plan.frameCount)
+    return plan.overlap ? order.reversed() : order
 }

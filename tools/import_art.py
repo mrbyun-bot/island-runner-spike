@@ -110,6 +110,16 @@ def open_source(args):
     raise SystemExit("그림 브랜치를 못 찾음:\n  " + "\n  ".join(errors))
 
 
+def flat(data):
+    """겹침 방식(FrameSchedule.overlapEnabled)은 그림이 불투명해야 한다. 검정 배경에 합성한다(tools/flatten_black.py)."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from flatten_black import flatten_black
+        return flatten_black(data)
+    except ImportError:
+        return data
+
+
 def optimize(data):
     """optipng 무손실 압축. 없거나 실패하면 원본. 픽셀이 바뀌면 원본(안전)."""
     if not shutil.which("optipng"):
@@ -139,6 +149,7 @@ def main():
     ap.add_argument("--src", help="브랜치 대신 읽을 작업 폴더(그 안에 art/roundN/ 이 있어야 함)")
     ap.add_argument("--only", nargs="+", help="이 캐릭터 id 만")
     ap.add_argument("--no-optimize", action="store_true", help="optipng 압축 안 함")
+    ap.add_argument("--keep-alpha", action="store_true", help="투명 배경 그대로 둠(겹침 방식에서는 쓰지 말 것)")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
@@ -226,6 +237,8 @@ def main():
         for p in removed:
             p.unlink()
         for name, data in sorted(plan.items()):
+            if not args.keep_alpha:
+                data = flat(data)
             out, done = (data, False) if args.no_optimize else optimize(data)
             (CHAR_DIR / name).write_bytes(out)
             written += 1
