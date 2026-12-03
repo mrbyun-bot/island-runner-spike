@@ -53,7 +53,8 @@ final class ActivityController: ObservableObject {
     }
 
     /// 떠 있는 활동의 단계·값·캐릭터·색을 바꾼다. anchor 는 그대로 둔다(애니메이션 위상 유지).
-    func update(tier: Int, metric: MetricKind, value: Int?, measuredAt: Date, character: String, color: String) async {
+    func update(tier: Int, metric: MetricKind, value: Int?, measuredAt: Date, character: String, color: String,
+                lockCard: Bool = false) async {
         guard let activity = current else {
             refresh()
             return
@@ -61,7 +62,7 @@ final class ActivityController: ObservableObject {
         let anchor = activity.content.state.anchor
         let state = RunnerAttributes.ContentState(speedTier: FrameSchedule.clampTier(tier), anchor: anchor,
                                                   metric: metric, value: value ?? -1, measuredAt: measuredAt,
-                                                  character: character, color: color)
+                                                  character: character, color: color, lockCard: lockCard)
         if state == activity.content.state { return }
         SpikeLog.write("update_call", "id=\(activity.id) tier=\(state.speedTier) metric=\(metric.rawValue) value=\(state.value) art=\(character) color=\(color)")
         await activity.update(ActivityContent(state: state, staleDate: nil))

@@ -27,9 +27,12 @@ public struct RunnerAttributes: ActivityAttributes {
         public var character: String
         /// 몸 색 id(BodyColorCatalog). 시험용 그림에서는 쓰지 않는다.
         public var color: String
+        /// 잠금 화면 카드를 보일지(설정, 기본 꺼짐). 꺼지면 카드가 거의 보이지 않게 얇아진다. 아일랜드는 그대로.
+        /// 애플은 잠금 화면 카드를 완전히 없애는 방법을 주지 않는다(Live Activity 는 잠금 화면 모양이 필수).
+        public var lockCard: Bool
 
         public init(speedTier: Int, anchor: Date, metric: MetricKind = .cpu, value: Int = -1, measuredAt: Date = Date(),
-                    character: String = "", color: String = BodyColorCatalog.defaultID) {
+                    character: String = "", color: String = BodyColorCatalog.defaultID, lockCard: Bool = false) {
             self.speedTier = speedTier
             self.anchor = anchor
             self.metric = metric
@@ -37,10 +40,11 @@ public struct RunnerAttributes: ActivityAttributes {
             self.measuredAt = measuredAt
             self.character = character
             self.color = color
+            self.lockCard = lockCard
         }
 
         enum CodingKeys: String, CodingKey {
-            case speedTier, anchor, metric, value, measuredAt, character, color
+            case speedTier, anchor, metric, value, measuredAt, character, color, lockCard
         }
 
         /// 옛 형식(speedTier, anchor 둘뿐)도 읽는다. 앱을 새로 깔기 전 떠 있던 활동이 있어도 확장이 죽지 않게.
@@ -59,6 +63,8 @@ public struct RunnerAttributes: ActivityAttributes {
             character = rawCharacter ?? ""
             let rawColor: String? = try? c.decodeIfPresent(String.self, forKey: .color)
             color = rawColor ?? BodyColorCatalog.defaultID
+            let rawLockCard: Bool? = try? c.decodeIfPresent(Bool.self, forKey: .lockCard)
+            lockCard = rawLockCard ?? false
         }
 
         public func encode(to encoder: Encoder) throws {
@@ -70,6 +76,7 @@ public struct RunnerAttributes: ActivityAttributes {
             try c.encode(measuredAt, forKey: .measuredAt)
             try c.encode(character, forKey: .character)
             try c.encode(color, forKey: .color)
+            try c.encode(lockCard, forKey: .lockCard)
         }
 
         /// 실제로 그릴 art. 상태에 캐릭터가 없으면(옛 형식) 활동을 열 때 정한 attributes.art.

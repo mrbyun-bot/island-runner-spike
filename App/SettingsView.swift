@@ -3,6 +3,7 @@
 // 디자인은 "배터리 기본"이었으나 사용자 결정(11/29)으로 CPU 기본, 세 가지 중 고름.
 
 import SwiftUI
+import UIKit
 
 struct SettingsView: View {
     @ObservedObject var model: RunnerModel
@@ -74,6 +75,22 @@ struct SettingsView: View {
                 Text("다이내믹 아일랜드")
             } footer: {
                 Text("iOS는 아일랜드를 최대 8시간 띄우고 내립니다. 8시간이 지나 내려간 뒤 앱을 열면 자동으로 다시 켭니다. 30분 안쪽으로 남았을 때 앱을 열어도 새로 켭니다.")
+            }
+
+            // 잠금 화면 카드(기본 꺼짐). 애플은 카드를 완전히 없애는 방법을 주지 않아, 끄면 거의 안 보이는 얇은 줄로 만든다.
+            Section {
+                Toggle("잠금 화면에 카드 보이기", isOn: Binding(
+                    get: { model.showLockCard },
+                    set: { value in Task { await model.setShowLockCard(value) } }))
+                    .tint(IR.accent)
+                    .foregroundStyle(IR.text1)
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    linkRow("iPhone 설정에서 실시간 현황 끄기", url)
+                }
+            } header: {
+                Text("잠금 화면")
+            } footer: {
+                Text("끄면 잠금 화면 카드가 거의 보이지 않게 얇아지고, 다이내믹 아일랜드에는 그대로 나옵니다. 카드를 완전히 없애는 방법은 애플이 앱에 주지 않습니다. 아이폰 설정 > 아일랜드 러너 > 실시간 현황을 끄면 카드와 아일랜드가 모두 사라집니다.")
             }
 
             // 유럽 등 동의가 필요한 지역에서만 보인다(구글 UMP 가 정함). 한국에서는 보이지 않는다.

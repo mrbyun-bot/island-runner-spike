@@ -51,6 +51,8 @@ final class RunnerModel: ObservableObject {
     /// 고른 캐릭터의 몸 색 id(캐릭터마다 따로 저장, 기본 흰색)
     @Published private(set) var selectedColorID: String
     @Published private(set) var basis: MetricKind
+    /// 잠금 화면 카드를 보일지(저장됨, 기본 꺼짐 = 카드가 거의 안 보이게 얇아짐). 12/3 사용자 결정.
+    @Published private(set) var showLockCard: Bool
 
     // 개발자 시험(저장 안 함): 단계 고정, 시험용 그림, 표시 방식
     @Published private(set) var manualTier: Int? = nil
@@ -76,6 +78,7 @@ final class RunnerModel: ObservableObject {
         static let lastMetric = "lastMetric"
         static let lastValue = "lastValue"
         static let lastMeasuredAt = "lastMeasuredAt"
+        static let showLockCard = "showLockCard"
     }
 
     init() {
@@ -89,6 +92,7 @@ final class RunnerModel: ObservableObject {
         selectedColorID = ArtFiles.resolvedColor(id: character, color: store.color(for: character))
         let savedBasis = UserDefaults.standard.string(forKey: Key.basis) ?? ""
         basis = MetricKind(rawValue: savedBasis) ?? .cpu
+        showLockCard = UserDefaults.standard.object(forKey: Key.showLockCard) as? Bool ?? false
         activity.refresh()
     }
 
@@ -224,13 +228,20 @@ final class RunnerModel: ObservableObject {
         lastSentTier = tier
         lastSentValue = value
         await activity.update(tier: tier, metric: basis, value: value, measuredAt: snapshot.at,
-                              character: effectiveArt, color: effectiveColor)
+                              character: effectiveArt, color: effectiveColor, lockCard: showLockCard)
     }
 
     private func currentState(anchor: Date) -> RunnerAttributes.ContentState {
         RunnerAttributes.ContentState(speedTier: tier, anchor: anchor, metric: basis,
                                       value: basisValue ?? -1, measuredAt: snapshot.at,
-                                      character: effectiveArt, color: effectiveColor)
+                                      character: effectiveArt, color: effectiveColor, lockCard: showLockCard)
+    }
+
+    /// 설정 > 잠금 화면 카드. 떠 있는 활동에 바로 반영한다(활동을 다시 열지 않는다).
+    func setShowLockCard(_ on: Bool) async {
+        showLockCard = on
+        defaults.set(on, forKey: Key.showLockCard)
+        await pushToActivity(force: true)
     }
 
     /// [아일랜드에서 시작]
