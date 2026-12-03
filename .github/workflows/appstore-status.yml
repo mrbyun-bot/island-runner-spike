@@ -1,0 +1,32 @@
+# 앱스토어 커넥트의 버전·심사 상태를 읽어 주석(notice)으로 보여 준다. 읽기 전용.
+name: appstore-status
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    env:
+      KEY_PATH: ${{ github.workspace }}/asc_key.p8
+      APP_ID: "6841789029"
+    steps:
+      - uses: actions/checkout@v4
+      - name: API 키 파일 만들기
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          BODY=$(printf '%s' "$ASC_KEY_P8" | tr -d '\r' | sed -E 's/\\n/ /g; s/-----(BEGIN|END)[A-Z ]*-----//g' | tr -d ' \n\t')
+          { echo "-----BEGIN PRIVATE KEY-----"; printf '%s\n' "$BODY" | fold -w 64; echo "-----END PRIVATE KEY-----"; } > "$KEY_PATH"
+          chmod 600 "$KEY_PATH"
+      - name: 도구 설치
+        run: pip install pyjwt cryptography
+      - name: 상태 읽기
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_PATH: ${{ github.workspace }}/asc_key.p8
+        run: python3 tools/asc_status.py
