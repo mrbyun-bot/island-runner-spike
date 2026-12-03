@@ -133,6 +133,15 @@ jobs:
           fi
           echo "키 형식 확인 통과"
 
+      - name: 오래된 개발 인증서 정리 (CI 가 만든 것만, 실패해도 계속)
+        continue-on-error: true
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          python3 -m pip install --quiet pyjwt cryptography
+          ASC_KEY_PATH="$KEY_PATH" python3 tools/asc_cleanup_certs.py
+
       - name: 프로젝트 만들기
         run: |
           xcodegen generate
