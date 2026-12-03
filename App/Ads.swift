@@ -145,12 +145,23 @@ struct AdBannerSlot: View {
     @ObservedObject var ads: AdsManager
     @State private var width: CGFloat = 0
     @State private var loaded = false
+    /// 적응형 배너가 "화면에 맞지 않음"으로 거절되면(12/3 iPhone Duo) 표준 320×50 으로 바꿔 다시 요청한다
+    @State private var useFallback = false
 
     /// 탭 막대와 배너 사이 눌리지 않는 띠(pt). 구글은 수치를 정하지 않아 팀 기준(8pt 이상)보다 넉넉히 20(12/3 사용자 확인 뒤 12에서 늘림).
     static let adGap: CGFloat = 20
 
+    /// 지금 창이 놓인 화면의 폭(pt)
+    static var screenWidth: CGFloat {
+        UIApplication.shared.connectedScenes
+            .compactMap { ($0 as? UIWindowScene)?.screen.bounds.width }
+            .first ?? 390
+    }
+
     var body: some View {
-        let size = currentOrientationAnchoredAdaptiveBanner(width: max(width, 1))
+        // 폭은 화면 폭과 400pt 중 작은 값으로 제한한다(아주 넓은 기기에서 적응형 높이가 커져 거절되는 것을 막음)
+        let usable = min(width, Self.screenWidth, 400)
+        let size = useFallback ? AdSizeBanner : currentOrientationAnchoredAdaptiveBanner(width: max(usable, 1))
         let active = ads.canShowAds && width > 0
         // 광고를 실제로 받은 뒤에만 자리를 연다(12/3: iPhone Duo 에서 빈 자리가 화면 아래를 가렸다).
         // 받기 전에는 BannerView 를 원래 크기로 두되 높이 0 으로 접어 잘라, 앱 내용을 가리지 않는다.
@@ -168,7 +179,9 @@ struct AdBannerSlot: View {
             }
             ZStack {
                 if active {
-                    BannerContainer(adSize: size, loaded: $loaded, onStatus: { ads.reportBanner($0) })
+                    BannerContainer(adSize: size, loaded: $loaded,
+                                    onStatus: { ads.reportBanner("\($0) · 슬롯 \(Int(width))pt · 화면 \(Int(Self.screenWidth))pt\(useFallback ? " · 표준 크기" : "")") },
+                                    onFail: { if !useFallback { useFallback = true } })
                         .frame(width: size.size.width, height: size.size.height)
                         .opacity(loaded ? 1 : 0)
                 }
@@ -195,6 +208,7 @@ private struct BannerContainer: UIViewRepresentable {
     let adSize: AdSize
     @Binding var loaded: Bool
     let onStatus: (String) -> Void
+    let onFail: () -> Void
 
     func makeUIView(context: Context) -> BannerView {
         let banner = BannerView(adSize: adSize)
@@ -214,16 +228,18 @@ private struct BannerContainer: UIViewRepresentable {
     }
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(loaded: $loaded, onStatus: onStatus)
+        Coordinator(loaded: $loaded, onStatus: onStatus, onFail: onFail)
     }
 
     final class Coordinator: NSObject, BannerViewDelegate {
         var loaded: Binding<Bool>
         let onStatus: (String) -> Void
+        let onFail: () -> Void
 
-        init(loaded: Binding<Bool>, onStatus: @escaping (String) -> Void) {
+        init(loaded: Binding<Bool>, onStatus: @escaping (String) -> Void, onFail: @escaping () -> Void) {
             self.loaded = loaded
             self.onStatus = onStatus
+            self.onFail = onFail
         }
 
         func bannerViewDidReceiveAd(_ bannerView: BannerView) {
@@ -240,6 +256,8 @@ private struct BannerContainer: UIViewRepresentable {
             let ns = error as NSError
             let explain = AdStatus.isGoogleAdsDomain(ns.domain) ? AdStatus.gadExplanation(ns.code) : ns.domain
             onStatus("광고 실패 · 코드 \(ns.code) · \(explain) · \(AdStatus.short(ns.localizedDescription))")
+            // 크기 문제(코드 0)이면 표준 크기로 한 번 더. 같은 크기를 되풀이하지 않는다.
+            if ns.code == 0 { onFail() }
         }
     }
 }
