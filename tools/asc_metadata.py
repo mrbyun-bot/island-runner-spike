@@ -41,7 +41,7 @@ def call(method, path, body=None, raw=None, headers=None, url=None):
             txt = r.read().decode() or "{}"
             return json.loads(txt) if txt.strip().startswith("{") else {}
     except urllib.error.HTTPError as e:
-        detail = e.read().decode()[:600]
+        detail = " ".join(e.read().decode().split())[:900]
         raise RuntimeError(f"{method} {path or url} -> {e.code} {detail}")
 
 
