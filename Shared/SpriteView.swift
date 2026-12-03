@@ -132,6 +132,10 @@ public struct RunnerSprite: View {
             }
         }
         .frame(width: size, height: size)
+        #if IR_DEBUG_BOUNDS
+        // 진단용(workflow debug_bounds): 그림 칸 테두리. 잘릴 때 테두리도 같이 밀리는지 본다.
+        .overlay(Rectangle().stroke(Color.red, lineWidth: 1))
+        #endif
     }
 }
 

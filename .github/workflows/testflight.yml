@@ -16,6 +16,10 @@ on:
         description: "실제 AdMob ID 로 올리기(끄면 구글 시험 광고, TestFlight 시험용)"
         type: boolean
         default: false
+      debug_bounds:
+        description: "진단: 러너 칸에 빨간 테두리를 그린다(처음 실행 때 잘림 원인 확인용, 심사 제출 빌드에는 켜지 말 것)"
+        type: boolean
+        default: false
       runner:
         description: "맥 러너 이미지 (xcode-27 = Xcode 27 이미지. iPhone Duo 에서 화면 가득·오른쪽 옆 탭 막대는 iOS 27 SDK 로 만든 앱일 때만 나옴)"
         type: choice
@@ -128,7 +132,12 @@ jobs:
         run: |
           mkdir -p build
           set -o pipefail
+          EXTRA=()
+          if [ "${{ inputs.debug_bounds }}" = "true" ]; then
+            EXTRA+=('SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) IR_DEBUG_BOUNDS')
+          fi
           xcodebuild archive \
+            "${EXTRA[@]}" \
             -project IslandRunnerSpike.xcodeproj \
             -scheme SpikeApp \
             -configuration Release \

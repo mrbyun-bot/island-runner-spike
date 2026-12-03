@@ -54,7 +54,7 @@ final class ActivityController: ObservableObject {
 
     /// 떠 있는 활동의 단계·값·캐릭터·색을 바꾼다. anchor 는 그대로 둔다(애니메이션 위상 유지).
     func update(tier: Int, metric: MetricKind, value: Int?, measuredAt: Date, character: String, color: String,
-                lockCard: Bool = false) async {
+                lockCard: Bool = true) async {
         guard let activity = current else {
             refresh()
             return

@@ -136,8 +136,8 @@ struct MeasuredLine: View {
 }
 
 /// 잠금 화면 카드.
-/// - 설정에서 카드를 켠 경우: 한 줄짜리 얇은 카드(36pt 러너 + 값 + 단계 이름 + 측정 시각).
-/// - 꺼진 경우(기본): 높이 2pt 의 투명한 줄. Live Activity 는 잠금 화면 모양이 필수라 완전히 없앨 수는 없다.
+/// - 설정에서 카드를 켠 경우(기본): 한 줄짜리 얇은 카드(36pt 러너 + 값 + 단계 이름 + 측정 시각).
+/// - 꺼진 경우: 높이 2pt 의 투명한 줄. Live Activity 는 잠금 화면 모양이 필수라 완전히 없앨 수는 없다.
 ///   아일랜드(작게·최소·펼침)는 이 설정과 상관없이 그대로 나온다.
 struct LockScreenView: View {
     let context: ActivityViewContext<RunnerAttributes>
@@ -146,37 +146,30 @@ struct LockScreenView: View {
         let state = context.state
         Group {
             if state.lockCard {
-                HStack(alignment: .center, spacing: 12) {
+                HStack(alignment: .center, spacing: 10) {
                     RunnerSprite(tier: state.speedTier, anchor: state.anchor,
                                  art: state.art(fallback: context.attributes.art), color: state.color,
                                  mode: context.attributes.mode, size: SpikeConstants.compactSize)
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text(SpeedRule.percentText(state.knownValue))
-                                .font(.system(size: 22, weight: .semibold))
-                                .monospacedDigit()
-                                .foregroundStyle(IR.stageColor(for: state.metric, value: state.knownValue))
-                                .lineLimit(1)
-                            Text(SpeedRule.label(state.speedTier))
-                                .font(.subheadline)
-                                .foregroundStyle(IR.stageText)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                        }
-                        HStack(spacing: 0) {
-                            Text("\(state.metric.title) 기준 · ")
-                            Text(state.measuredAt, style: .time)
-                            Text(" 측정 · 앱을 닫으면 값이 멈춤")
-                        }
-                        .font(.caption2)
-                        .foregroundStyle(IR.stageText3)
+                    Text(SpeedRule.percentText(state.knownValue))
+                        .font(.system(size: 17, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(IR.stageColor(for: state.metric, value: state.knownValue))
                         .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    }
+                    Text(SpeedRule.label(state.speedTier))
+                        .font(.footnote)
+                        .foregroundStyle(IR.stageText)
+                        .lineLimit(1)
                     Spacer(minLength: 0)
+                    HStack(spacing: 0) {
+                        Text(state.measuredAt, style: .time)
+                        Text(" 측정")
+                    }
+                    .font(.caption2)
+                    .foregroundStyle(IR.stageText3)
+                    .lineLimit(1)
                 }
                 .padding(.horizontal, 14)
-                .padding(.vertical, 8)
+                .padding(.vertical, 4)
             } else {
                 Color.clear
                     .frame(maxWidth: .infinity)

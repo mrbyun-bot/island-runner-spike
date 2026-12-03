@@ -92,7 +92,7 @@ final class RunnerModel: ObservableObject {
         selectedColorID = ArtFiles.resolvedColor(id: character, color: store.color(for: character))
         let savedBasis = UserDefaults.standard.string(forKey: Key.basis) ?? ""
         basis = MetricKind(rawValue: savedBasis) ?? .cpu
-        showLockCard = UserDefaults.standard.object(forKey: Key.showLockCard) as? Bool ?? false
+        showLockCard = UserDefaults.standard.object(forKey: Key.showLockCard) as? Bool ?? true
         activity.refresh()
     }
 

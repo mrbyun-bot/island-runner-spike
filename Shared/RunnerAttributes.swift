@@ -32,7 +32,7 @@ public struct RunnerAttributes: ActivityAttributes {
         public var lockCard: Bool
 
         public init(speedTier: Int, anchor: Date, metric: MetricKind = .cpu, value: Int = -1, measuredAt: Date = Date(),
-                    character: String = "", color: String = BodyColorCatalog.defaultID, lockCard: Bool = false) {
+                    character: String = "", color: String = BodyColorCatalog.defaultID, lockCard: Bool = true) {
             self.speedTier = speedTier
             self.anchor = anchor
             self.metric = metric
@@ -64,7 +64,7 @@ public struct RunnerAttributes: ActivityAttributes {
             let rawColor: String? = try? c.decodeIfPresent(String.self, forKey: .color)
             color = rawColor ?? BodyColorCatalog.defaultID
             let rawLockCard: Bool? = try? c.decodeIfPresent(Bool.self, forKey: .lockCard)
-            lockCard = rawLockCard ?? false
+            lockCard = rawLockCard ?? true
         }
 
         public func encode(to encoder: Encoder) throws {
