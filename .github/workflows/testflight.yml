@@ -40,12 +40,14 @@ jobs:
     env:
       ARCHIVE: ${{ github.workspace }}/build/IslandRunner.xcarchive
       EXPORT: ${{ github.workspace }}/build/export
-      KEY_PATH: ${{ runner.temp }}/AuthKey.p8
       # 맥북에서 올린 빌드 번호와 겹치지 않게 100 부터 시작한다(같은 버전 안에서 번호는 계속 커져야 한다).
       BUILD_NUMBER: ${{ github.run_number }}
     steps:
       - name: 코드 받기
         uses: actions/checkout@v4
+
+      - name: 경로 정하기
+        run: echo "KEY_PATH=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
 
       - name: 비밀 값 확인
         env:
