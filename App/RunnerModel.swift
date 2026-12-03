@@ -142,7 +142,12 @@ final class RunnerModel: ObservableObject {
         stopSampling()
         // 단계 고정(촬영) 중에는 보내지 않는다. 촬영은 앱을 뒤로 보낸 직후 시작한다.
         guard manualTier == nil else { return }
-        Task { await pushToActivity(force: true) }
+        // 단계가 바뀌지 않았으면 보내지 않는다(12/3 사용자 관찰: [시작] 직후 홈으로 나갈 때 아일랜드가 잠깐 어색함).
+        // 아일랜드 작은 칸은 단계·캐릭터·색만 쓰고 값 글자는 없다. 값은 펼친 아일랜드·잠금 화면에만 있고
+        // 그곳은 측정 시각을 함께 보여 주므로 조금 묵은 값이어도 거짓이 아니다. 그리고 이 시점의 갱신이
+        // 아일랜드가 나타나는 전환 애니메이션과 겹쳐 다시 그려지는 것이 어색함의 유력한 원인(추정, 확인 못 함).
+        let stageChanged = tier != lastSentTier
+        Task { await pushToActivity(force: stageChanged) }
     }
 
     func startSampling() {

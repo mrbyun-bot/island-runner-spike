@@ -145,11 +145,11 @@ struct AdBannerSlot: View {
     @State private var width: CGFloat = 0
     @State private var loaded = false
 
-    /// 탭 막대와 배너 사이 눌리지 않는 띠(pt). 구글은 수치를 정하지 않아 팀 기준(8pt 이상)보다 넉넉히 12.
-    static let adGap: CGFloat = 12
+    /// 탭 막대와 배너 사이 눌리지 않는 띠(pt). 구글은 수치를 정하지 않아 팀 기준(8pt 이상)보다 넉넉히 20(12/3 사용자 확인 뒤 12에서 늘림).
+    static let adGap: CGFloat = 20
 
     var body: some View {
-        let size = largeAnchoredAdaptiveBanner(width: max(width, 1))
+        let size = currentOrientationAnchoredAdaptiveBanner(width: max(width, 1))
         let active = ads.canShowAds && width > 0
         // 광고를 실제로 받은 뒤에만 자리를 연다(12/3: iPhone Duo 에서 빈 자리가 화면 아래를 가렸다).
         // 받기 전에는 BannerView 를 원래 크기로 두되 높이 0 으로 접어 잘라, 앱 내용을 가리지 않는다.
