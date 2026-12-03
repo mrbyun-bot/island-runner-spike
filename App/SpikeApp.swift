@@ -61,6 +61,7 @@ struct SpikeApp: App {
     @StateObject private var ads = AdsManager()
     @Environment(\.scenePhase) private var scenePhase
     @State private var tab: AppTab = .runner
+    @State private var askStats = false
     private let options = LaunchOptions.parse(ProcessInfo.processInfo.arguments)
 
     var body: some Scene {
@@ -90,6 +91,18 @@ struct SpikeApp: App {
                 if options.calibrateHz == nil && !options.autostart {
                     await ads.prepare()
                 }
+            }
+            .task {
+                // 첫 실행에 한 번만 묻는다(설정 파일이 없는 빌드는 통계 자체가 없어 묻지 않는다)
+                if options.calibrateHz == nil && !options.autostart && Telemetry.isAvailable && model.statsChoice == nil {
+                    askStats = true
+                }
+            }
+            .alert("사용 통계를 보내시겠어요?", isPresented: $askStats) {
+                Button("보내기") { model.setStatsChoice(true) }
+                Button("보내지 않기", role: .cancel) { model.setStatsChoice(false) }
+            } message: {
+                Text("몸색 바꾸기, 기준 지표 바꾸기처럼 어떤 기능이 쓰였는지와 기기 종류·iOS 버전이 구글 애널리틱스로 전송됩니다. 이름·연락처·위치·CPU 측정값은 보내지 않습니다. 설정에서 언제든 바꿀 수 있습니다.")
             }
             .onOpenURL { url in
                 // islandrunner://tier/4 , islandrunner://tier/auto (숫자가 아니면 자동으로 돌아간다). 디버그 빌드만.

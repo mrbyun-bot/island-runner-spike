@@ -9,7 +9,8 @@
 //
 // 지키는 것
 //   - GoogleService-Info.plist 가 번들에 없으면 아무것도 하지 않는다(빌드에 파일을 넣을 때만 켜짐).
-//   - 광고 동의 도구(UMP)에서 canRequestAds 가 참이 된 뒤에만 시작한다(AdsManager 가 부름).
+//   - 사용자가 첫 실행 질문(또는 설정 "사용 통계 보내기")에서 허락했고, 광고 동의 도구(UMP)가 허용(canRequestAds 이고
+//     동의 필요 상태가 아님)했을 때만 켠다. 한쪽이라도 거부하면 끈다(변호사·개인정보 점검 12/3).
 //   - 광고 식별자(IDFA)는 쓰지 않는다: 광고 관련 동의 값은 모두 거부, IDFV 수집 끔(project.yml Info.plist 키),
 //     링크는 IDFA 지원이 없는 FirebaseAnalyticsCore.
 //   - 추적 허용(ATT) 팝업은 띄우지 않는다.
@@ -20,31 +21,48 @@ import Foundation
 
 @MainActor
 enum Telemetry {
-    private static var started = false
+    /// 사용자가 고른 값(첫 실행 질문 또는 설정). 안 물었으면 false.
+    private static var optIn = false
+    /// 광고 동의 도구가 허용한 상태(동의가 필요한데 아직 안 정해졌으면 false)
+    private static var consentOK = false
+    private static var active = false
 
-    /// 설정 파일이 번들에 있는지(없으면 통계는 꺼진 채)
+    /// 설정 파일이 번들에 있는지(없으면 통계는 꺼진 채, 질문도 하지 않는다)
     static var isAvailable: Bool {
         Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil
     }
 
-    /// 동의가 확인된 뒤 한 번 부른다.
-    static func startIfAllowed() {
-        guard !started, isAvailable else { return }
-        started = true
-        if FirebaseApp.app() == nil {
+    static func setUserChoice(_ on: Bool) {
+        optIn = on
+        update()
+    }
+
+    static func setConsentOK(_ ok: Bool) {
+        consentOK = ok
+        update()
+    }
+
+    /// 켜기: 사용자 동의 + 광고 동의 도구 허용 둘 다 있을 때만. 하나라도 빠지면 끈다.
+    private static func update() {
+        guard isAvailable else { return }
+        let enabled = optIn && consentOK
+        if enabled, FirebaseApp.app() == nil {
             FirebaseApp.configure()
         }
-        Analytics.setConsent([
-            .analyticsStorage: .granted,
-            .adStorage: .denied,
-            .adUserData: .denied,
-            .adPersonalization: .denied,
-        ])
-        Analytics.setAnalyticsCollectionEnabled(true)
+        if FirebaseApp.app() != nil {
+            Analytics.setConsent([
+                .analyticsStorage: enabled ? .granted : .denied,
+                .adStorage: .denied,
+                .adUserData: .denied,
+                .adPersonalization: .denied,
+            ])
+            Analytics.setAnalyticsCollectionEnabled(enabled)
+        }
+        active = enabled
     }
 
     static func log(_ name: String, _ parameters: [String: Any]? = nil) {
-        guard started else { return }
+        guard active else { return }
         Analytics.logEvent(name, parameters: parameters)
     }
 }

@@ -53,6 +53,8 @@ final class RunnerModel: ObservableObject {
     @Published private(set) var basis: MetricKind
     /// 잠금 화면 카드를 보일지(저장됨, 기본 꺼짐 = 카드가 거의 안 보이게 얇아짐). 12/3 사용자 결정.
     @Published private(set) var showLockCard: Bool
+    /// 사용 통계 보내기: nil 이면 아직 안 물음, true/false 는 사용자가 고른 값
+    @Published private(set) var statsChoice: Bool?
 
     // 개발자 시험(저장 안 함): 단계 고정, 시험용 그림, 표시 방식
     @Published private(set) var manualTier: Int? = nil
@@ -79,6 +81,7 @@ final class RunnerModel: ObservableObject {
         static let lastValue = "lastValue"
         static let lastMeasuredAt = "lastMeasuredAt"
         static let showLockCard = "showLockCard"
+        static let statsChoice = "statsChoice"
     }
 
     init() {
@@ -93,7 +96,15 @@ final class RunnerModel: ObservableObject {
         let savedBasis = UserDefaults.standard.string(forKey: Key.basis) ?? ""
         basis = MetricKind(rawValue: savedBasis) ?? .cpu
         showLockCard = UserDefaults.standard.object(forKey: Key.showLockCard) as? Bool ?? true
+        statsChoice = UserDefaults.standard.object(forKey: Key.statsChoice) as? Bool
+        Telemetry.setUserChoice(statsChoice ?? false)
         activity.refresh()
+    }
+
+    func setStatsChoice(_ on: Bool) {
+        statsChoice = on
+        defaults.set(on, forKey: Key.statsChoice)
+        Telemetry.setUserChoice(on)
     }
 
     // MARK: - 보이는 값

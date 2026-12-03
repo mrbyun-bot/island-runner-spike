@@ -93,6 +93,21 @@ struct SettingsView: View {
                 Text("잠금 화면에 얇은 한 줄로 러너와 지금 값이 나옵니다. 위 스위치를 끄면 그 줄이 거의 보이지 않게 줄어들고, 다이내믹 아일랜드에는 그대로 나옵니다. 카드를 완전히 없애는 방법은 애플이 앱에 주지 않습니다. 아이폰 설정 > 아일랜드 러너 > 실시간 현황을 끄면 카드와 아일랜드가 모두 사라집니다.")
             }
 
+            // 사용 통계(구글 애널리틱스). 설정 파일이 들어간 빌드에서만 보인다.
+            if Telemetry.isAvailable {
+                Section {
+                    Toggle("사용 통계 보내기", isOn: Binding(
+                        get: { model.statsChoice ?? false },
+                        set: { model.setStatsChoice($0) }))
+                        .tint(IR.accent)
+                        .foregroundStyle(IR.text1)
+                } header: {
+                    Text("사용 통계")
+                } footer: {
+                    Text("몸색·기준 지표를 바꿨는지 같은 사용 기록과 기기 종류가 구글 애널리틱스로 전송됩니다. CPU 측정값·이름·위치는 보내지 않습니다. 끄면 바로 보내기를 멈춥니다.")
+                }
+            }
+
             // 유럽 등 동의가 필요한 지역에서만 보인다(구글 UMP 가 정함). 한국에서는 보이지 않는다.
             if ads.privacyOptionsRequired {
                 Section {
