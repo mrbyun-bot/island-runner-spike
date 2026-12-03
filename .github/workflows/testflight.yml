@@ -17,10 +17,10 @@ on:
         type: boolean
         default: false
       runner:
-        description: "맥 러너 이미지"
+        description: "맥 러너 이미지 (xcode-27 = Xcode 27 이미지. iPhone Duo 에서 화면 가득·오른쪽 옆 탭 막대는 iOS 27 SDK 로 만든 앱일 때만 나옴)"
         type: choice
-        options: [macos-26, macos-15]
-        default: macos-26
+        options: [xcode-27, macos-26, macos-15]
+        default: xcode-27
       xcode:
         description: "Xcode 버전 (예: 26.1). 비우면 러너에 있는 가장 새 것"
         type: string
