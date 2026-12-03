@@ -169,11 +169,12 @@ jobs:
       - name: 실패 원인 요약 (주석으로 보임, 비밀 값은 GitHub 이 자동으로 가림)
         if: failure()
         run: |
+          ls -la build 2>&1 | head -20
           for f in build/archive.log build/export.log; do
-            [ -f "$f" ] || continue
-            MSG=$(grep -E "error:|Error:|ARCHIVE FAILED|EXPORT FAILED|No profile|No signing|not enrolled|Provisioning|requires|Cloud signing|Failed|failed" "$f" | cut -c1-300 | head -20 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            [ -f "$f" ] || { echo "::warning title=$f::파일 없음"; continue; }
+            LINES=$(wc -l < "$f")
+            MSG=$( { echo "줄 수 $LINES"; grep -nE "error|Error|FAILED|failed|No profile|No signing|not enrolled|requires|xcodebuild:" "$f" | cut -c1-260 | head -12; echo "---- 마지막 25줄 ----"; tail -n 25 "$f" | cut -c1-260; } | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
             echo "::error title=$f 요약::$MSG"
-            echo "---- $f 마지막 30줄 ----"; tail -n 30 "$f"
           done
 
       - name: 정리 (API 키 파일 지우기)
