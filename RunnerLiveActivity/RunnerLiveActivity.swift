@@ -46,7 +46,7 @@ struct RunnerLiveActivity: Widget {
             } minimal: {
                 sprite(context, place: "minimal")
             }
-            .keylineTint(IR.accent.opacity(0.3))
+            .keylineTint(IR.stageLCD.opacity(0.3))
         }
     }
 
