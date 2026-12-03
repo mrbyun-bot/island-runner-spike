@@ -24,7 +24,9 @@ def call(method, path):
             txt = r.read().decode()
             return json.loads(txt) if txt.strip() else {}
     except urllib.error.HTTPError as e:
-        raise SystemExit(f"::error::{method} {path} -> {e.code} {' '.join(e.read().decode().split())[:500]}")
+        print(f"::error::인증서 정리 실패 {method} {path} -> {e.code} {' '.join(e.read().decode().split())[:400]}"
+              " (키 권한이 관리자가 아니면 403. 개발자 사이트에서 직접 지우세요)", flush=True)
+        raise SystemExit(1)
 
 
 items = call("GET", "/v1/certificates?limit=200")["data"]
