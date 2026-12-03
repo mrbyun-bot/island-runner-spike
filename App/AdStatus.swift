@@ -95,7 +95,7 @@ enum AdStatus: Equatable {
     }
 
     /// 오류 문장이 길면 앞부분만(한 줄에 들어가게)
-    static func short(_ message: String, limit: Int = 80) -> String {
+    static func short(_ message: String, limit: Int = 240) -> String {
         let flat = message.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces)
         if flat.count <= limit { return flat }
         return String(flat.prefix(limit)) + "…"

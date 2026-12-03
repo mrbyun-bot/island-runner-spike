@@ -113,6 +113,8 @@ struct SettingsView: View {
                     Text(ads.diagnostic)
                         .font(.footnote)
                         .foregroundStyle(IR.text2)
+                        .lineLimit(nil)
+                        .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
                 } header: {
                     Text("광고 상태")
