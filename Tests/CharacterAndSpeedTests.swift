@@ -13,7 +13,7 @@ final class CharacterAndSpeedTests: XCTestCase {
         XCTAssertEqual(Set(ids).count, ids.count, "id 중복")
         XCTAssertEqual(CharacterCatalog.info(CharacterCatalog.defaultID)?.isFree, true, "기본 캐릭터는 무료여야 한다")
         XCTAssertEqual(CharacterCatalog.defaultID, "stick")
-        XCTAssertEqual(CharacterCatalog.info("stick")?.name, "선 사람")
+        XCTAssertEqual(CharacterCatalog.info("stick")?.name, "러너")
         // 지운 캐릭터는 목록에 없다(그림이 번들에 없으므로)
         for gone in ["ecg", "horse", "cheetah", "pig", "deer", "runnerm", "runnerf", "hamster"] {
             XCTAssertNil(CharacterCatalog.info(gone), gone)

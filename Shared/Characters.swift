@@ -94,7 +94,7 @@ public enum CharacterCatalog {
     /// 캐릭터가 둘 이상이 되면 캐릭터 탭이 자동으로 예전 모양(팩별 칸)으로 돌아간다(CharactersView).
     /// 주의: 이 주석에는 목록 줄 모양(괄호 안 id 표기)을 쓰지 않는다. tools/check_art_files.py 가 정규식으로 읽는다.
     public static let all: [CharacterInfo] = [
-        CharacterInfo(id: "stick", name: "선 사람", pack: .free, defaultColor: "white"),
+        CharacterInfo(id: "stick", name: "러너", pack: .free, defaultColor: "white"),
     ]
 
     /// 처음 켰을 때 고른 캐릭터. 무료이고 그림이 있어야 한다(테스트·check_art_files.py 가 확인).
