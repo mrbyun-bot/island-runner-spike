@@ -78,7 +78,9 @@ struct MetricCell: View {
                 Text(value.map { "\($0)" } ?? "–")
                     .font(.title2.weight(.semibold))
                     .monospacedDigit()
-                    .foregroundStyle(IR.color(for: metric, value: value))
+                    .foregroundStyle(isLow ? IR.background : IR.color(for: metric, value: value))
+                    .padding(.horizontal, isLow ? 4 : 0)
+                    .background(isLow ? IR.text1 : Color.clear)
                 Text(unit)
                     .font(.footnote)
                     .foregroundStyle(IR.text2)
@@ -88,16 +90,13 @@ struct MetricCell: View {
                         .foregroundStyle(IR.text2)
                 }
             }
-            GeometryReader { proxy in
-                ZStack(alignment: .leading) {
-                    Rectangle().fill(IR.surface2)
-                    Rectangle()
-                        .fill(barColor)
-                        .frame(width: proxy.size.width * CGFloat(value ?? 0) / 100)
+            // 액정 세그먼트처럼 10칸으로 끊은 막대. 칸 하나 = 10%
+            HStack(spacing: 2) {
+                ForEach(0..<10, id: \.self) { i in
+                    Rectangle().fill(i < filledCells ? IR.text1 : IR.surface2)
                 }
             }
-            .frame(height: 3)
-            .animation(.easeOut(duration: 0.3), value: value)
+            .frame(height: 4)
         }
         .padding(.vertical, 14)
         .padding(.horizontal, 16)
@@ -106,19 +105,21 @@ struct MetricCell: View {
         .accessibilityLabel("\(metric.title) \(value.map { "\($0)퍼센트" } ?? "모름")")
     }
 
-    private var barColor: Color {
-        switch metric {
-        case .cpu: return IR.accent
-        case .ram: return IR.memory
-        case .battery: return IR.color(for: .battery, value: value)
-        }
+    private var filledCells: Int {
+        guard let v = value else { return 0 }
+        return min(10, max(0, Int((Double(v) / 10).rounded())))
+    }
+
+    /// 배터리 20% 이하: 색 대신 반전 칸(액정색 바탕에 먹 글자)
+    private var isLow: Bool {
+        metric == .battery && (value ?? 100) <= 20
     }
 }
 
 // MARK: - 속도 단계 자
 
 /// 5칸 비율 10:20:20:30:20 (쉼 0~9 / 걷기 10~29 / 느림 30~49 / 보통 50~79 / 빠름 80~100, SpeedRule.bounds).
-/// 지금 칸만 주황, 2pt 세로선이 실제 값 위치.
+/// 지금 칸만 액정색 채움, 2pt 세로선이 실제 값 위치.
 struct TierRuler: View {
     let tier: Int
     let value: Int?
@@ -134,10 +135,10 @@ struct TierRuler: View {
                     HStack(spacing: gap) {
                         ForEach(0..<weights.count, id: \.self) { i in
                             ZStack(alignment: .leading) {
-                                Rectangle().fill(i == tier ? IR.accent : IR.surface2)
+                                Rectangle().fill(i == tier ? IR.text1 : IR.surface2)
                                 Text(SpeedRule.name(i))
                                     .font(.footnote.weight(i == tier ? .semibold : .regular))
-                                    .foregroundStyle(i == tier ? IR.accentInk : IR.text2)
+                                    .foregroundStyle(i == tier ? IR.background : IR.text2)
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.7)
                                     .padding(.leading, 6)

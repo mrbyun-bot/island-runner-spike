@@ -1,5 +1,5 @@
 // 색. 디자인 토큰(design-round1 브랜치 design/tokens.md) 그대로. 앱과 위젯 확장이 같이 쓴다.
-// 방향 "검정 무대 + 계기판": 색은 검정(무대), CPU 주황 #FF9F0A, 뼈색 #F4F1EA 셋. 배터리 초록·빨강은 배터리 값에만.
+// 방향 G안 "LCD 시계": 검정 무대 위 액정색 값, 누르는 곳만 빨강(accent).
 // Asset 카탈로그 대신 코드로 다크/라이트 두 값을 둔다(UIColor dynamicProvider, iOS 13+).
 // 그라데이션·그림자는 쓰지 않는다.
 
@@ -20,23 +20,28 @@ public enum IR {
         return Color(uiColor: UIColor { traits in traits.userInterfaceStyle == .dark ? d : l })
     }
 
-    public static let background = dynamic(dark: 0x000000, light: 0xF2F2F2)
-    public static let surface = dynamic(dark: 0x161616, light: 0xFFFFFF)
-    public static let surface2 = dynamic(dark: 0x222222, light: 0xE6E6E6)
-    public static let hairline = dynamic(dark: 0x2E2E2E, light: 0xD4D4D4)
-    public static let text1 = dynamic(dark: 0xF4F1EA, light: 0x111111)
-    public static let text2 = dynamic(dark: 0xA39F97, light: 0x55524D)
-    public static let text3 = dynamic(dark: 0x8A867F, light: 0x6B6862)
-    /// 바탕 위 주황 글자(라이트에서는 #FF9F0A 가 흰 바탕 2.06:1 이라 어두운 주황)
-    public static let accentText = dynamic(dark: 0xFF9F0A, light: 0xA34A00)
-    public static let memory = dynamic(dark: 0xF4F1EA, light: 0x111111)
-    public static let battery = dynamic(dark: 0x30D158, light: 0x248A3D)
-    public static let batteryLow = dynamic(dark: 0xFF453A, light: 0xD70015)
+    // G안 "LCD 시계"(2026-12-03 사용자 선택): 회녹 액정색 + 먹 글자, 색은 빨간 누르는 곳 하나뿐.
+    // 값(CPU·메모리·배터리)은 모두 같은 액정색, 지표 구분은 이름 글자와 막대 모양으로 한다.
+    public static let background = dynamic(dark: 0x121411, light: 0xC7CEBD)
+    public static let surface = dynamic(dark: 0x1B1E19, light: 0xD6DCCD)
+    public static let surface2 = dynamic(dark: 0x2A2E26, light: 0xB2BAA6)
+    public static let hairline = dynamic(dark: 0x343930, light: 0xA6AE99)
+    public static let text1 = dynamic(dark: 0xC9D1BC, light: 0x141811)
+    public static let text2 = dynamic(dark: 0x9CA493, light: 0x353B2E)
+    public static let text3 = dynamic(dark: 0x858D7C, light: 0x41483A)
+    /// 바탕 위 강조 글자. G안은 색 대신 액정색(text1)을 쓴다. 빨강은 누르는 곳(accent)만.
+    public static let accentText = text1
+    public static let memory = text1
+    public static let battery = text1
+    /// 배터리 20% 이하는 색이 아니라 "반전 칸"(MetricCell)으로 보인다. 색 값은 같다.
+    public static let batteryLow = text1
 
     // 모드와 상관없이 같은 색 (무대·채움)
     public static let stage = Color.black
-    public static let accent = Color(uiColor: hex(0xFF9F0A))
-    public static let accentInk = Color.black
+    public static let accent = dynamic(dark: 0xF0604F, light: 0xB8261A)
+    public static let accentInk = dynamic(dark: 0x121411, light: 0xFFFFFF)
+    /// 검정 무대 위 값 색(액정색). CPU·메모리·배터리 모두 같다.
+    public static let stageLCD = Color(uiColor: hex(0xC9D1BC))
     /// 무대 안 글자(뼈색)·보조 글자. 무대는 늘 검정이라 다크 값 고정.
     public static let stageText = Color(uiColor: hex(0xF4F1EA))
     public static let stageText2 = Color(uiColor: hex(0xA39F97))
@@ -47,13 +52,7 @@ public enum IR {
 
     /// 검정 무대 위에서 지표 숫자 색 (숫자 색 = 지표 색: CPU 주황, 메모리 뼈색, 배터리 초록, 20% 이하 빨강)
     public static func stageColor(for metric: MetricKind, value: Int?) -> Color {
-        switch metric {
-        case .cpu: return accent
-        case .ram: return stageText
-        case .battery:
-            if let v = value, v <= 20 { return stageBatteryLow }
-            return stageBattery
-        }
+        stageLCD
     }
 
     /// 화면 바탕(다크/라이트) 위 지표 숫자 색

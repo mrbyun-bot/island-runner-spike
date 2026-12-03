@@ -118,8 +118,6 @@ struct HomeView: View {
                 Text(model.basisValue.map { "\($0)" } ?? "–")
                     .font(.system(size: readoutSize, weight: .semibold))
                     .monospacedDigit()
-                    .contentTransition(.numericText())
-                    .animation(.default, value: model.basisValue)
                 Text("%")
                     .font(.title2.weight(.semibold))
             }
@@ -141,7 +139,7 @@ struct LiveActivityRow: View {
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             Circle()
-                .fill(activity.isRunning ? IR.accent : IR.text3)
+                .fill(activity.isRunning ? IR.text1 : IR.text3)
                 .frame(width: 8, height: 8)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)

@@ -106,7 +106,7 @@ struct TierStrip: View {
             HStack(spacing: 2) {
                 ForEach(0..<weights.count, id: \.self) { i in
                     Rectangle()
-                        .fill(i == FrameSchedule.clampTier(tier) ? IR.accent : Color(white: 0.2))
+                        .fill(i == FrameSchedule.clampTier(tier) ? IR.stageLCD : Color(white: 0.2))
                         .frame(width: usable * weights[i] / 100)
                 }
             }
