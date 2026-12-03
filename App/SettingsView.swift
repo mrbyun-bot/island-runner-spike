@@ -10,15 +10,13 @@ struct SettingsView: View {
     @ObservedObject var activity: ActivityController
     @ObservedObject var ads: AdsManager
 
-    /// "광고 상태" 줄을 보일지: 디버그 빌드는 늘, 출시 빌드는 광고 ID 가 구글 테스트 ID 일 때만.
+    /// "광고 상태" 줄을 보일지: 개발 중(디버그) 빌드에서만. 12/3 광고가 정상으로 나오는 것을 확인해
+    /// TestFlight 시험판에서도 숨겼다. 광고가 다시 안 나올 때 보려면 workflow 의 debug_bounds 처럼 별도 옵션을 만든다.
     static var showAdDiagnostics: Bool {
         #if DEBUG
         return true
         #else
-        return AdDiagnostics.shouldShow(
-            isDebug: false,
-            appID: Bundle.main.object(forInfoDictionaryKey: "GADApplicationIdentifier") as? String,
-            bannerID: AdConfig.bannerID)
+        return false
         #endif
     }
 
