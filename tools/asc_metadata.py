@@ -63,7 +63,7 @@ state = {}
 
 @step("1.0 버전 찾기")
 def _():
-    r = call("GET", f"/v1/apps/{app}/appStoreVersions?filter[appStoreState]=PREPARE_FOR_SUBMISSION&limit=5")
+    r = call("GET", f"/v1/apps/{app}/appStoreVersions?filter[appStoreState]=PREPARE_FOR_SUBMISSION,REJECTED,METADATA_REJECTED,DEVELOPER_REJECTED,INVALID_BINARY&limit=5")
     items = r["data"]
     if not items:
         raise RuntimeError("제출 준비 중인 버전이 없습니다")
