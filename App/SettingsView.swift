@@ -9,6 +9,8 @@ struct SettingsView: View {
     @ObservedObject var model: RunnerModel
     @ObservedObject var activity: ActivityController
     @ObservedObject var ads: AdsManager
+    /// 버전 줄을 1.5초 길게 누르면 광고 진단 줄이 나타난다(출시판에서 광고가 안 나올 때 원인을 보려는 숨은 기능)
+    @State private var showHiddenAdDiagnostics = false
 
     /// "광고 상태" 줄을 보일지: 개발 중(디버그) 빌드에서만. 12/3 광고가 정상으로 나오는 것을 확인해
     /// TestFlight 시험판에서도 숨겼다. 광고가 다시 안 나올 때 보려면 workflow 의 debug_bounds 처럼 별도 옵션을 만든다.
@@ -18,6 +20,14 @@ struct SettingsView: View {
         #else
         return false
         #endif
+    }
+
+    /// 광고 ID 요약: 끝 4자리만 보여 준다(AdMob 화면과 눈으로 맞춰 보는 용도, 전체 값은 노출하지 않음)
+    static var adIDSummary: String {
+        let app = Bundle.main.object(forInfoDictionaryKey: "GADApplicationIdentifier") as? String ?? ""
+        let banner = AdConfig.bannerID
+        let isTest = app.contains(AdConfig.testPublisher) || banner.contains(AdConfig.testPublisher)
+        return "앱 ID …\(String(app.suffix(4))) · 광고 단위 …\(String(banner.suffix(4))) · \(isTest ? "시험 ID" : "실제 ID")"
     }
 
     /// 개인정보 처리방침·문의 페이지 (GitHub Pages, 12/2)
@@ -121,8 +131,11 @@ struct SettingsView: View {
             }
 
             // 시험 광고 ID 로 만든 빌드(TestFlight 시험판·개발 빌드)에서만 보인다. 실제 광고 ID 빌드에서는 숨는다.
-            if Self.showAdDiagnostics {
+            if Self.showAdDiagnostics || showHiddenAdDiagnostics {
                 Section {
+                    Text(Self.adIDSummary)
+                        .font(.footnote)
+                        .foregroundStyle(IR.text3)
                     Text(ads.diagnostic)
                         .font(.footnote)
                         .foregroundStyle(IR.text2)
@@ -141,6 +154,8 @@ struct SettingsView: View {
                     Text(versionText)
                         .foregroundStyle(IR.text2)
                 }
+                .contentShape(Rectangle())
+                .onLongPressGesture(minimumDuration: 1.5) { showHiddenAdDiagnostics.toggle() }
                 // 외부 브라우저(사파리)로 연다. 애플 지침 5.1.1(i): 처리방침 링크를 앱 안 쉽게 찾는 곳에.
                 // 사이트는 gh-pages 브랜치(변호사·개인정보 담당 관리, docs/team/2026-12-02-launch/2-legal-privacy.md)
                 linkRow("개인정보 처리방침", Self.privacyURL)
