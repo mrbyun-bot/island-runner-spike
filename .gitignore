@@ -7,3 +7,5 @@ __pycache__/
 # 맥북 실기기 서명(팀 ID). 각자 Config/Local.xcconfig.example 을 복사해 만든다.
 Config/Local.xcconfig
 App/GoogleService-Info.plist
+# 릴스 소재 중 폰 녹화 원본(홈 화면·알림이 찍혀 있음). 공개 저장소에 올리지 않는다.
+docs/reels/phone-recordings/
