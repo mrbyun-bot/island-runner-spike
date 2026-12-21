@@ -49,42 +49,54 @@ def read_table(blob):
     return list(csv.DictReader(io.StringIO(text), delimiter=delim))
 
 
-def analytics():
-    """날짜별 {first, re} 를 돌려준다. 보고서가 아직 없으면 빈 dict."""
-    reqs = call(f"/v1/apps/{APP}/analyticsReportRequests")["data"]
-    ongoing = [r for r in reqs if r["attributes"].get("accessType") == "ONGOING" and not r["attributes"].get("stoppedDueToInactivity")]
-    if not ongoing:
-        r = call("/v1/analyticsReportRequests", "POST", {"data": {"type": "analyticsReportRequests",
-                 "attributes": {"accessType": "ONGOING"},
-                 "relationships": {"app": {"data": {"type": "apps", "id": APP}}}}})
-        status.append("분석 보고서 요청을 새로 만듦(첫 보고서까지 하루 이틀 걸림)")
-        ongoing = [r["data"]]
-    rid = ongoing[0]["id"]
+def ensure(reqs, access):
+    have = [r for r in reqs if r["attributes"].get("accessType") == access and not r["attributes"].get("stoppedDueToInactivity")]
+    if have:
+        return have[0]["id"]
+    r = call("/v1/analyticsReportRequests", "POST", {"data": {"type": "analyticsReportRequests",
+             "attributes": {"accessType": access},
+             "relationships": {"app": {"data": {"type": "apps", "id": APP}}}}})
+    status.append(f"분석 보고서 요청 {access} 를 새로 만듦(첫 보고서까지 하루 이틀 걸림)")
+    return r["data"]["id"]
+
+
+def read_request(rid, days):
     reports = call(f"/v1/analyticsReportRequests/{rid}/reports?filter[category]=COMMERCE&limit=200")["data"]
     rep = [r for r in reports if r["attributes"].get("name") == "App Downloads Standard"]
     if not rep:
-        status.append("분석: App Downloads Standard 보고서가 아직 없음")
-        return {}
-    days = {}
+        return 0
+    got = {}
     url = f"/v1/analyticsReports/{rep[0]['id']}/instances?filter[granularity]=DAILY&limit=200"
     while url:
         page = call(url)
         for inst in page["data"]:
-            segs = call(f"/v1/analyticsReportInstances/{inst['id']}/segments")["data"]
-            for s in segs:
+            for s in call(f"/v1/analyticsReportInstances/{inst['id']}/segments")["data"]:
                 for row in read_table(call(s["attributes"]["url"], raw=True)):
                     d = (row.get("Date") or "")[:10]
                     if not d:
                         continue
                     kind = (row.get("Download Type") or "").lower()
                     n = int(float(row.get("Counts") or 0))
-                    slot = days.setdefault(d, {"first": 0, "re": 0})
+                    slot = got.setdefault(d, {"first": 0, "re": 0})
                     if kind.startswith("first"):
                         slot["first"] += n
                     elif kind.startswith("redownload"):
                         slot["re"] += n
         url = page.get("links", {}).get("next")
-    status.append(f"분석: 날짜 {len(days)}일치 읽음")
+    for d, v in got.items():  # 두 요청에 같은 날짜가 있으면 큰 쪽(늦게 확정된 쪽)
+        cur = days.get(d)
+        if not cur or v["first"] + v["re"] > cur["first"] + cur["re"]:
+            days[d] = v
+    return len(got)
+
+
+def analytics():
+    """날짜별 {first, re}. 매일 쌓이는 요청(ONGOING) + 출시 이후 과거분(ONE_TIME_SNAPSHOT)."""
+    reqs = call(f"/v1/apps/{APP}/analyticsReportRequests")["data"]
+    days = {}
+    for access in ("ONE_TIME_SNAPSHOT", "ONGOING"):
+        n = read_request(ensure(reqs, access), days)
+        status.append(f"분석 {access}: 날짜 {n}일치")
     return days
 
 
