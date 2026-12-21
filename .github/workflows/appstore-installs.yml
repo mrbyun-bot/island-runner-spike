@@ -1,0 +1,68 @@
+# 매일 앱스토어 다운로드 수를 읽어, 서버만 풀 수 있게 암호화해서 installs-data 브랜치에 올린다.
+# 저장소가 공개라서 숫자는 평문으로 남기지 않는다(status.txt 에는 숫자 없음). 공개 열쇠: tools/installs_pub.pem
+name: appstore-installs
+
+on:
+  schedule:
+    - cron: "10 23 * * *"   # 매일 08:10 KST
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/asc_installs.py
+      - .github/workflows/appstore-installs.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: appstore-installs
+  cancel-in-progress: false
+
+jobs:
+  installs:
+    runs-on: ubuntu-latest
+    env:
+      KEY_PATH: ${{ github.workspace }}/asc_key.p8
+      APP_ID: "6841789029"
+    steps:
+      - uses: actions/checkout@v4
+      - name: API 키 파일 만들기
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          BODY=$(printf '%s' "$ASC_KEY_P8" | tr -d '\r' | sed -E 's/\\n/ /g; s/-----(BEGIN|END)[A-Z ]*-----//g' | tr -d ' \n\t')
+          { echo "-----BEGIN PRIVATE KEY-----"; printf '%s\n' "$BODY" | fold -w 64; echo "-----END PRIVATE KEY-----"; } > "$KEY_PATH"
+          chmod 600 "$KEY_PATH"
+      - name: 도구 설치
+        run: pip install pyjwt cryptography
+      - name: 다운로드 수 읽기
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_PATH: ${{ github.workspace }}/asc_key.p8
+          ASC_VENDOR_NUMBER: ${{ secrets.ASC_VENDOR_NUMBER }}
+          OUT_DIR: ${{ runner.temp }}/out
+        run: python3 tools/asc_installs.py
+      - name: 암호화
+        working-directory: ${{ runner.temp }}/out
+        run: |
+          openssl rand -out k.bin 32
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in installs.json -out installs.json.enc -pass file:k.bin
+          openssl pkeyutl -encrypt -pubin -inkey "$GITHUB_WORKSPACE/tools/installs_pub.pem" -pkeyopt rsa_padding_mode:oaep -in k.bin -out key.enc
+          rm -f k.bin installs.json "$KEY_PATH"
+      - name: installs-data 브랜치에 올리기
+        run: |
+          OUT="$RUNNER_TEMP/out"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin installs-data >/dev/null; then
+            git fetch -q origin installs-data && git worktree add -q "$RUNNER_TEMP/data" installs-data
+          else
+            git worktree add -q --orphan -b installs-data "$RUNNER_TEMP/data"
+          fi
+          cp "$OUT/installs.json.enc" "$OUT/key.enc" "$OUT/status.txt" "$RUNNER_TEMP/data/"
+          cd "$RUNNER_TEMP/data"
+          git add -A
+          git commit -q -m "다운로드 수 갱신(암호화)" || echo "바뀐 것 없음"
+          git push -q origin installs-data
