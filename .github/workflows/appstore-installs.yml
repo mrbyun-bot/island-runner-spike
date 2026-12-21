@@ -47,7 +47,7 @@ jobs:
       - name: 암호화
         working-directory: ${{ runner.temp }}/out
         run: |
-          openssl rand -out k.bin 32
+          openssl rand -hex -out k.bin 32
           openssl enc -aes-256-cbc -pbkdf2 -salt -in installs.json -out installs.json.enc -pass file:k.bin
           openssl pkeyutl -encrypt -pubin -inkey "$GITHUB_WORKSPACE/tools/installs_pub.pem" -pkeyopt rsa_padding_mode:oaep -in k.bin -out key.enc
           rm -f k.bin installs.json "$KEY_PATH"
