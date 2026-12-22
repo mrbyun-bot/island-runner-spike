@@ -1,4 +1,4 @@
-2026-12-21T00:16Z
+2026-12-22T03:52Z
 분석 ONE_TIME_SNAPSHOT: 날짜 0일치
 분석 ONGOING: 날짜 0일치
 판매 보고서: 판매자 번호(ASC_VENDOR_NUMBER) 없음, 건너뜀
