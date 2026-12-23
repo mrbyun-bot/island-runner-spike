@@ -64,12 +64,14 @@ def read_request(rid, days):
     reports = call(f"/v1/analyticsReportRequests/{rid}/reports?filter[category]=COMMERCE&limit=200")["data"]
     rep = [r for r in reports if r["attributes"].get("name") == "App Downloads Standard"]
     if not rep:
+        status.append(f"  상업 보고서 {len(reports)}종 중 App Downloads Standard 없음")
         return 0
-    got = {}
+    got, seen = {}, 0
     url = f"/v1/analyticsReports/{rep[0]['id']}/instances?filter[granularity]=DAILY&limit=200"
     while url:
         page = call(url)
         for inst in page["data"]:
+            seen += 1
             for s in call(f"/v1/analyticsReportInstances/{inst['id']}/segments")["data"]:
                 for row in read_table(call(s["attributes"]["url"], raw=True)):
                     d = (row.get("Date") or "")[:10]
@@ -83,6 +85,7 @@ def read_request(rid, days):
                     elif kind.startswith("redownload"):
                         slot["re"] += n
         url = page.get("links", {}).get("next")
+    status.append(f"  App Downloads Standard 있음, 애플이 만든 일별 묶음 {seen}개")
     for d, v in got.items():  # 두 요청에 같은 날짜가 있으면 큰 쪽(늦게 확정된 쪽)
         cur = days.get(d)
         if not cur or v["first"] + v["re"] > cur["first"] + cur["re"]:
