@@ -1,4 +1,4 @@
-2027-01-01T03:46Z
+2027-01-02T03:24Z
   App Downloads Standard 있음, 애플이 만든 일별 묶음 1개
 분석 ONE_TIME_SNAPSHOT: 날짜 3일치
   App Downloads Standard 있음, 애플이 만든 일별 묶음 2개
